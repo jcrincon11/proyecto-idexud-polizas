@@ -5,58 +5,59 @@ Este repositorio contiene el código fuente del sistema integrado de seguimiento
 ## 🛠️ Stack Tecnológico
 
 - **Frontend:** SPA en React 18 con Vite 5 y Tailwind CSS.
-- **Backend:** API REST con FastAPI (Python 3.12) ejecutado sobre Uvicorn.
-- **Base de Datos:** PostgreSQL 15.
-- **Infraestructura:** Despliegue mediante contenedores Docker y Docker Compose.
+- **Backend:** API REST con FastAPI (Python 3.14) ejecutado sobre Uvicorn.
+- **Base de Datos:** PostgreSQL 16 (Alpine).
+- **Infraestructura:** Despliegue de base de datos mediante Docker Compose.
 
 ## ⚙️ Configuración Previa (Variables de Entorno)
 
-Para probar el sistema de manera local, asegúrate de configurar el archivo `.env.local` en el frontend, especialmente para el manejo del acceso:
+Para probar el sistema de manera local, asegúrate de configurar el archivo `.env.local` en la carpeta del frontend, especialmente para el manejo del acceso:
 
 - **Entorno de desarrollo rápido:** Si la variable `VITE_KEYCLOAK_ENABLED=false`, el sistema funciona normal sin pedir credenciales.
 - **Entorno con Autenticación Institucional:** Para habilitar el login, debes cambiar a `VITE_KEYCLOAK_ENABLED=true` y añadir las credenciales de la Universidad.
 
 ## 💻 ¿Cómo correr el programa en un PC local?
 
-Tienes dos opciones para ejecutar el proyecto en tu máquina. Se recomienda usar Docker para evitar conflictos de dependencias.
+Actualmente, la base de datos está dockerizada, mientras que el backend y frontend se ejecutan localmente. Necesitarás tener instalados Docker, Python 3.14 y Node.js.
 
-### Opción 1: Usando Docker (Recomendado)
+### 1. Levantar la Base de Datos (Docker)
 
-Si tienes Docker instalado en tu equipo, levantar todo el ecosistema (Base de datos, Backend y Frontend) toma un solo comando:
+La configuración de contenedores se encuentra dentro de la carpeta del backend.
 
-1. Clona este repositorio y abre una terminal en la carpeta raíz.
-2. Ejecuta el siguiente comando:
+- Abre una terminal en la raíz del proyecto y navega al backend:
 
 ```bash
-docker-compose up --build
+cd idexud-backend
 ```
 
-El sistema descargará las imágenes necesarias y levantará la aplicación de forma automática.
+- Levanta los servicios de PostgreSQL y pgAdmin:
 
-### Opción 2: Ejecución Manual
+```bash
+docker-compose up -d
+```
 
-Si prefieres correr los servicios por separado en tu máquina, necesitas tener instalados Python 3.12 y Node.js:
+### 2. Levantar el Backend (API REST)
 
-**1. Levantar el Backend (API REST)**
+En la misma terminal (dentro de `idexud-backend`), asegúrate de tener tu entorno virtual activo.
 
-- Abre una terminal y dirígete a la carpeta del backend.
-- Instala las dependencias del proyecto:
+- Instala las dependencias si no lo has hecho:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-- Inicia el servidor local:
+- Inicia el servidor local apuntando al entrypoint correcto:
 
 ```bash
-uvicorn main:app --reload
+uvicorn app.main:app --reload
 ```
 
 (La API quedará expuesta, por defecto, en el puerto 8000).
 
-**2. Levantar el Frontend (Interfaz Web)**
+### 3. Levantar el Frontend (Interfaz Web)
 
-- Abre una nueva terminal y dirígete a la carpeta del frontend.
+Abre una nueva terminal en la raíz del proyecto y dirígete al frontend (ajusta el nombre de la carpeta según corresponda, ej: `cd idexud-frontend`).
+
 - Instala los paquetes de Node:
 
 ```bash
