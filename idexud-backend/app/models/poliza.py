@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from app.models.siniestro import Siniestro
     from app.models.checklist import ChecklistExpedicion
     from app.models.alerta import AlertaVencimiento
+    from app.models.anexo import Anexo
 
 
 # ---------------------------------------------------------------------------
@@ -302,6 +303,10 @@ class Poliza(Base):
     )
     alertas: Mapped[List["AlertaVencimiento"]] = relationship(
         "AlertaVencimiento", back_populates="poliza", cascade="all, delete-orphan"
+    )
+    anexos: Mapped[List["Anexo"]] = relationship(
+        "Anexo", back_populates="poliza", cascade="all, delete-orphan",
+        order_by="Anexo.created_at.desc()",
     )
 
     # ------------------------------------------------------------------

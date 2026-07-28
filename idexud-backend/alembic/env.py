@@ -140,6 +140,12 @@ def run_migrations_online() -> None:
         with context.begin_transaction():
             context.run_migrations()
 
+        # SQLAlchemy 2.0: la conexión no hace autocommit. Sin este commit
+        # explícito, connection.close() (al salir del `with` de más arriba)
+        # descarta la transacción silenciosamente y ni el stamp ni las
+        # migraciones quedan persistidos, aunque Alembic reporte éxito.
+        connection.commit()
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Punto de entrada — Alembic llama a este bloque automáticamente

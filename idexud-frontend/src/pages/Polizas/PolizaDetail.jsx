@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, User, DollarSign, Loader2, Lock, Check, ExternalLink, AlertTriangle, Pencil, X, FileText, Calendar, Shield, Building2, Briefcase, Hash, AlignLeft, Link2, Landmark } from 'lucide-react';
+import { ArrowLeft, User, DollarSign, Loader2, Lock, Check, ExternalLink, AlertTriangle, Pencil, X, FileText, Calendar, Shield, Building2, Briefcase, Hash, AlignLeft, Link2, Landmark, Paperclip, Plus } from 'lucide-react';
 import { usePolizaDetalle, useChecklist } from '../../hooks/usePolizaDetalle';
 import { BadgeEstado } from "../../components/ui/Badge";
 import { useAuth } from '../../context/AuthContext';
 import { progresoDeEstado } from '../../utils/progress';
-import { polizasApi } from '../../services/api';
+import { polizasApi, anexosApi } from '../../services/api';
 
 const PASOS = [
   { numero: 1, campo: 'paso1_solicitud_recibida', label: 'Solicitud recibida', rol: 'JURIDICA' },
@@ -121,6 +121,200 @@ function CampoEditable({ label, valor, campo, polizaId, placeholder, onGuardado 
   );
 }
 
+const TABS = [
+  { key: 'detalles', label: 'Detalles' },
+  { key: 'anexos', label: 'Anexos' },
+];
+
+const TIPOS_ANEXO = ['Prórroga', 'Adición de dinero', 'Ambas'];
+
+const FORM_ANEXO_VACIO = { tipo: '', fecha_inicio: '', nueva_fecha_fin: '', valor_adicionado: '', observaciones: '' };
+
+function formatCOP(v) {
+  if (v == null || v === '') return '—';
+  return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(v);
+}
+
+function formatFechaCorta(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).split('T')[0].split('-');
+  return `${d}/${m}/${y}`;
+}
+
+/**
+ * Historial de anexos (prórrogas / adiciones de tiempo o dinero) de la póliza.
+ * Consume GET/POST /polizas/{poliza_id}/anexos.
+ */
+function AnexosTab({ polizaId, numeroPoliza }) {
+  const [anexos, setAnexos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [form, setForm] = useState(FORM_ANEXO_VACIO);
+
+  const fetchAnexos = useCallback(async () => {
+    setCargando(true);
+    try {
+      const { data } = await anexosApi.listar(polizaId);
+      setAnexos(data);
+    } catch (err) {
+      toast.error(err.mensajeUsuario ?? 'No se pudieron cargar los anexos.');
+    } finally {
+      setCargando(false);
+    }
+  }, [polizaId]);
+
+  useEffect(() => { fetchAnexos(); }, [fetchAnexos]);
+
+  const setCampo = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }));
+
+  const handleGuardar = async (e) => {
+    e.preventDefault();
+    if (!form.tipo || !form.fecha_inicio) {
+      toast.error('Completa al menos el tipo y la fecha de inicio.');
+      return;
+    }
+    setGuardando(true);
+    try {
+      await anexosApi.crear(polizaId, {
+        tipo: form.tipo,
+        fecha_inicio: form.fecha_inicio,
+        nueva_fecha_fin: form.nueva_fecha_fin || null,
+        valor_adicionado: form.valor_adicionado ? Number(form.valor_adicionado) : null,
+        observaciones: form.observaciones || null,
+      });
+      await fetchAnexos();
+      setForm(FORM_ANEXO_VACIO);
+      setIsCreating(false);
+      toast.success('Anexo guardado correctamente.');
+    } catch (err) {
+      toast.error(err.mensajeUsuario ?? 'No se pudo guardar el anexo.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-lg font-bold text-ud-gris flex items-center gap-2">
+          <Paperclip size={18} className="text-ud-naranja" />
+          Anexos — Póliza {numeroPoliza || 'EN TRÁMITE'}
+        </h2>
+        {!isCreating && (
+          <button
+            onClick={() => setIsCreating(true)}
+            className="flex items-center gap-1.5 bg-ud-naranja text-white px-3.5 py-2 rounded-xl font-bold text-sm hover:bg-[#a0511f] shadow-sm transition-colors"
+          >
+            <Plus size={16} /> Nuevo Anexo
+          </button>
+        )}
+      </div>
+
+      {isCreating ? (
+        <form onSubmit={handleGuardar} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label className="ud-label">Tipo de Anexo</label>
+              <select value={form.tipo} onChange={setCampo('tipo')} className="ud-input">
+                <option value="">Seleccionar tipo…</option>
+                {TIPOS_ANEXO.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label className="ud-label">Fecha de Inicio</label>
+              <input type="date" value={form.fecha_inicio} onChange={setCampo('fecha_inicio')} className="ud-input" />
+            </div>
+
+            <div>
+              <label className="ud-label">Nueva Fecha de Vencimiento</label>
+              <input type="date" value={form.nueva_fecha_fin} onChange={setCampo('nueva_fecha_fin')} className="ud-input" />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="ud-label">Valor Adicionado</label>
+              <div className="relative">
+                <DollarSign size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                <input
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={form.valor_adicionado}
+                  onChange={setCampo('valor_adicionado')}
+                  placeholder="0"
+                  className="ud-input pl-8"
+                />
+              </div>
+              {form.valor_adicionado !== '' && (
+                <p className="text-[11px] text-gray-400 mt-1">{formatCOP(Number(form.valor_adicionado) || 0)}</p>
+              )}
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="ud-label">Observaciones</label>
+              <textarea
+                value={form.observaciones}
+                onChange={setCampo('observaciones')}
+                rows={3}
+                placeholder="Detalle o justificación del anexo…"
+                className="ud-input resize-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              disabled={guardando}
+              onClick={() => { setIsCreating(false); setForm(FORM_ANEXO_VACIO); }}
+              className="px-4 py-2 rounded-xl font-bold text-sm border-2 border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={guardando}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-sm bg-ud-naranja text-white hover:bg-[#a0511f] shadow-sm transition-colors disabled:opacity-50"
+            >
+              {guardando && <Loader2 size={14} className="animate-spin" />}
+              Guardar Anexo
+            </button>
+          </div>
+        </form>
+      ) : cargando ? (
+        <div className="py-10 text-center text-sm text-gray-400 animate-pulse">Cargando anexos…</div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px]">
+            <thead>
+              <tr className="bg-ud-gris-50">
+                {['Tipo', 'Fecha de Inicio', 'Nueva Fecha de Fin', 'Valor Adicionado', 'Observaciones'].map((col) => (
+                  <th key={col} className="px-4 py-3 text-left text-[10px] font-semibold text-ud-gris-claro uppercase tracking-wider">{col}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {anexos.length === 0 && (
+                <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-400">Sin anexos registrados.</td></tr>
+              )}
+              {anexos.map((a) => (
+                <tr key={a.id} className="hover:bg-gray-50/60">
+                  <td className="px-4 py-3.5 text-sm font-semibold text-ud-gris">{a.tipo}</td>
+                  <td className="px-4 py-3.5 text-sm text-gray-600">{formatFechaCorta(a.fecha_inicio)}</td>
+                  <td className="px-4 py-3.5 text-sm text-gray-600">{formatFechaCorta(a.nueva_fecha_fin)}</td>
+                  <td className="px-4 py-3.5 text-sm text-gray-600">{formatCOP(a.valor_adicionado)}</td>
+                  <td className="px-4 py-3.5 text-sm text-gray-500 max-w-xs truncate" title={a.observaciones}>{a.observaciones || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PolizaDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -131,6 +325,7 @@ export default function PolizaDetail() {
   // Valores locales para los dos campos editables
   const [centroCosto, setCentroCosto] = useState('');
   const [enlaceActivo, setEnlaceActivo] = useState('');
+  const [activeTab, setActiveTab] = useState('detalles');
 
   useEffect(() => {
     if (poliza?.checklist) setChecklist(poliza.checklist);
@@ -188,6 +383,25 @@ export default function PolizaDetail() {
         )}
       </div>
 
+      <div className="flex gap-1 bg-white rounded-2xl shadow-sm border border-gray-100 px-4">
+        {TABS.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`px-4 py-3 text-sm font-bold border-b-2 -mb-px transition-colors ${
+              activeTab === tab.key
+                ? 'text-ud-naranja border-ud-naranja'
+                : 'text-gray-500 border-transparent hover:text-gray-700'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'anexos' && <AnexosTab polizaId={poliza.id} numeroPoliza={poliza.numero_poliza} />}
+
+      {activeTab === 'detalles' && (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           {/* ── Verificación Financiera ──────────────────────────────────── */}
@@ -363,6 +577,7 @@ export default function PolizaDetail() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

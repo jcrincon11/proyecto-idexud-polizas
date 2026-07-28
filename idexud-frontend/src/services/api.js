@@ -130,6 +130,11 @@ export const checklistApi = {
   actualizar: (polizaId, cambios) => api.patch(`/polizas/${polizaId}/checklist`, cambios),
 };
 
+export const anexosApi = {
+  listar: (polizaId) => api.get(`/polizas/${polizaId}/anexos`),
+  crear:  (polizaId, body) => api.post(`/polizas/${polizaId}/anexos`, body),
+};
+
 export const carteraApi = {
   listar:     (params)      => api.get('/cartera/', { params }),
   resumen:    ()            => api.get('/cartera/resumen'),

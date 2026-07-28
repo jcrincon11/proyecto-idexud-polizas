@@ -21,6 +21,7 @@ from app.models.checklist import ChecklistExpedicion     # noqa: F401
 from app.models.alerta import AlertaVencimiento, CanalAlerta, EstadoAlerta  # noqa: F401
 from app.models.usuario import Usuario, RolUsuario       # noqa: F401
 from app.models.proyecto_siexud import ProyectoSiexud   # noqa: F401
+from app.models.anexo import Anexo, TipoAnexo             # noqa: F401
 
 __all__ = [
     "Aseguradora",
@@ -41,4 +42,6 @@ __all__ = [
     "Usuario",
     "RolUsuario",
     "ProyectoSiexud",
+    "Anexo",
+    "TipoAnexo",
 ]
