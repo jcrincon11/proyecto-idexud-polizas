@@ -70,7 +70,7 @@ class Settings(BaseSettings):
     # internet, límite diario) se intenta el siguiente.
     IA_PROVEEDORES: str = "gemini,ollama"
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     # Ollama corre en el PC; desde Docker se llega por host.docker.internal
     OLLAMA_URL: str = "http://host.docker.internal:11434"
     OLLAMA_MODEL: str = "qwen2.5-coder:3b"

@@ -921,8 +921,15 @@
          que vence en 60 días" → 8 (igual que el SQL directo), "vencidas"
          → 28, "5 de mayor valor" → 5 filas, "Seguros del Estado" → 15
          (igual que el SQL). 7-20 s por pregunta en este PC. Verificado en
-         Chrome: menú, ejemplos, tabla con enlaces, 0 errores. Gemini queda
-         sin probar hasta que el usuario ponga su GEMINI_API_KEY.
+         Chrome: menú, ejemplos, tabla con enlaces, 0 errores.
+         Gemini probado (2026-12-10, clave del usuario en .env, que git
+         ignora): gemini-2.5-flash ya no se ofrece a cuentas nuevas (404) y
+         el sistema pasó solo a Ollama, así que el respaldo quedó probado de
+         verdad. Se cambió a gemini-3.5-flash-lite, el que recomienda
+         Google. Con él, las 5 preguntas de prueba dieron lo mismo que el
+         SQL directo, en 2-20 s. Lectura de PDF de ejemplo con Gemini: 18 s,
+         todos los campos correctos. El asistente solo envía la pregunta a
+         Google, no datos de la base; la lectura de PDF sí envía el PDF.
 
  X-05  MAPA DE COLOMBIA CON LOS PROYECTOS                        ★★
        Los proyectos SIEXUD ya traen region_codigo. Un mapa por
@@ -1047,6 +1054,8 @@
   2026-12-10  | N-14      | React Query descartado; N-14 cerrado   | Hecho
   2026-12-10  | X-04      | Asistente con IA gratis (Gemini→Ollama)| Hecho
   2026-12-10  | N-07      | Lectura de PDF también con Gemini/Ollama| Hecho
+  2026-12-10  | X-04      | Gemini probado con clave real; respaldo| Hecho
+              |           | a Ollama comprobado                    |
 
 
 ===============================================================================
