@@ -984,7 +984,9 @@
 
  X-09  BOT DE TELEGRAM O TEAMS                                   ★
        Alertas y consultas rápidas ("/vencen semana") por chat.
-       Estado: PENDIENTE — no se construyó.
+       Estado: DESCARTADO (2026-12-10, decisión del usuario). Repite lo que
+               ya hacen el asistente (X-04) y los correos de alerta, y
+               aporta poco a la sustentación.
 
  Mi recomendación para la sustentación:
    N-01 (alertas reales) + N-07 (IA lee el PDF) + N-08 (semáforo de
@@ -1068,6 +1070,7 @@
   2026-12-10  | X-04      | Gemini probado con clave real; respaldo| Hecho
               |           | a Ollama comprobado                    |
   2026-12-10  | E-26      | Reparar doble codificación al sincronizar| Parcial
+  2026-12-10  | X-09      | Bot Telegram/Teams descartado          | Hecho
 
 
 ===============================================================================
@@ -1272,3 +1275,47 @@
     2. N-14: acciones masivas y filtros guardados.
     3. Paginar /secop (9.3).
     4. X-04 (asistente con Claude) y mapa de X-05.
+
+
+===============================================================================
+ 10. PENDIENTE PARA HACER EN CASA (requiere buen internet)
+===============================================================================
+  Anotado el 2026-12-10. En la oficina se cayó el internet y el PC se quedó
+  sin memoria con Docker prendido. Todo el código está en commits locales.
+
+  Orden sugerido:
+
+  1. SUBIR LA RAMA A GITHUB (respaldo; hay ~11 commits solo en el PC)
+       git push -u origin feat/esteroides
+
+  2. INSTALAR ESLINT (con Docker APAGADO, para no quedarse sin memoria)
+       cd idexud-frontend
+       npm install -D --save-exact eslint@9.39.1 @eslint/js@9.39.1 globals@16.5.0 eslint-plugin-react-hooks@7.0.1 eslint-plugin-react-refresh@0.4.24
+     - En package.json, quitar "--ext js,jsx" del script "lint" (ESLint 9
+       no acepta esa opción). eslint.config.js ya existe.
+     - Correr "npm run lint" y corregir lo que salga.
+     - Agregar en .github/workflows/ci.yml, job frontend, antes del build:
+         - name: Lint
+           run: npm run lint
+     - Commit y registrar en la bitácora.
+
+  3. PRENDER EL SISTEMA (acceso directo "IDEXUD - Iniciar") Y VERIFICAR
+     a. Pruebas completas: idexud-backend/.venv/Scripts/python -m pytest tests -q
+        (deben pasar 108; las 4 de E-26 solo se corrieron sin base).
+     b. Clave nueva de Gemini (ya está en idexud-backend/.env): en /asistente
+        preguntar "¿Cuántas pólizas están vencidas?" y comprobar que abajo
+        diga "IA en la nube · gemini-3.5-flash-lite" (si dice "IA local",
+        Gemini falló: ver docker compose logs api | findstr gemini).
+     c. Borrar la clave vieja de Gemini en aistudio.google.com (quedó
+        escrita en el chat).
+     d. Sincronizar SIEXUD y comprobar E-26: en Cobertura ya no deben
+        aparecer "Ã³" ni "NÂº"; los "ï¿½" ahora se ven como un solo "�".
+
+  4. KEYCLOAK REAL (opcional; descarga ~500 MB)
+     Hasta hoy se probó con tokens simulados. Falta levantar Keycloak,
+     crear el realm de IDEXUD con los roles (ADMIN, PMO, JURIDICA...) y el
+     cliente del frontend, y llenar KEYCLOAK_URL / KEYCLOAK_REALM /
+     KEYCLOAK_CLIENT_ID y VITE_KEYCLOAK_* en .env.
+
+  5. REPORTAR E-26 al equipo de la API de proyectos del IDEXUD: 246
+     proyectos traen "ï¿½" (letra perdida en su base de datos).
