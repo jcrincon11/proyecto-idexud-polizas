@@ -23,7 +23,9 @@ function generarPaginas(paginaActual, totalPaginas) {
   return resultado;
 }
 
-export default function Pagination({ pagina, paginas, total, porPagina, onChange }) {
+// unidad: qué se cuenta ("pólizas", "registros", "hallazgos"...). Antes decía
+// siempre "pólizas", también en Auditoría y Siniestros.
+export default function Pagination({ pagina, paginas, total, porPagina, onChange, unidad = 'pólizas' }) {
   if (paginas <= 1) return null;
 
   const desde = (pagina - 1) * porPagina + 1;
@@ -38,7 +40,7 @@ export default function Pagination({ pagina, paginas, total, porPagina, onChange
         <span className="font-semibold text-ud-gris">{desde}–{hasta}</span>
         {' '}de{' '}
         <span className="font-semibold text-ud-gris">{total}</span>
-        {' '}pólizas
+        {' '}{unidad}
       </p>
 
       {/* Controles */}

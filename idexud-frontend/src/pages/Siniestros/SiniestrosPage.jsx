@@ -242,7 +242,7 @@ export function ListaSiniestros({ polizaId, onResumen }) {
       {datos && datos.total > 20 && (
         <div className="p-3 border-t border-gray-100">
           <Pagination pagina={pagina} paginas={Math.ceil(datos.total / 20)} total={datos.total}
-                      porPagina={20} onChange={setPagina} />
+                      porPagina={20} onChange={setPagina} unidad="siniestros" />
         </div>
       )}
       {creando && <FormSiniestro polizaId={polizaId} onCerrar={() => setCreando(false)} onCreado={() => { setCreando(false); cargar(); }} />}

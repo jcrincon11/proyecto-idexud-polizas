@@ -1000,6 +1000,8 @@
               |           | en base aparte + acceso directo        |
   2026-12-10  | N-14      | Acciones masivas y filtros guardados   | Hecho
   2026-12-10  | E-29      | Ventanas fuera de pantalla (animación) | Hecho
+  2026-12-10  | —         | SECOP paginado, página "no encontrada",| Hecho
+              |           | unidad correcta en la paginación       |
 
 
 ===============================================================================
@@ -1169,11 +1171,18 @@
         repetida en Chrome: paginación, orden por valor, activas = 10,
         vencidas = 28 y fecha correcta.
 
-  9.3 Observaciones menores (sin corregir)
-    - /secop muestra los 185 hallazgos en una sola página (16.500 px de
-      alto). Conviene paginarla o mostrar los primeros 20 con "Ver más".
-    - Una ruta inexistente lleva a Inicio sin avisar; podría mostrar una
-      página "No encontrada".
+  9.3 Observaciones menores
+    - RESUELTO (sesión 4): /secop mostraba los 185 hallazgos en una sola
+      página (16.509 px de alto). Ahora pagina de 20 en 20 en el navegador
+      (así los contadores por tipo siguen exactos) y al cambiar de tipo
+      vuelve a la página 1. Verificado en Chrome: 2.344 px de alto,
+      "Mostrando 1–20 de 185 hallazgos".
+    - RESUELTO (sesión 4): una ruta inexistente llevaba a Inicio sin
+      avisar. Ahora muestra "Página no encontrada" con enlace a Inicio.
+    - RESUELTO (sesión 4): el componente de paginación decía siempre
+      "pólizas", también en Auditoría, Alertas, Siniestros y SECOP. Ahora
+      recibe la unidad ("registros", "alertas", "siniestros",
+      "hallazgos"). Verificado: Auditoría muestra "58 registros".
     - En varias pólizas importadas, el campo Contratista tiene el número del
       contrato (p. ej. "CONVENIO 352-2025 MINIGUALDAD"). Es un dato mal
       mapeado en la importación, no un error de pantalla.

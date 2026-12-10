@@ -119,7 +119,7 @@ export default function AuditoriaPage() {
         )}
         {datos && datos.total > 50 && (
           <div className="p-3 border-t border-gray-100">
-            <Pagination pagina={pagina} paginas={Math.ceil(datos.total / 50)} total={datos.total} porPagina={50} onChange={setPagina} />
+            <Pagination pagina={pagina} paginas={Math.ceil(datos.total / 50)} total={datos.total} porPagina={50} onChange={setPagina} unidad="registros" />
           </div>
         )}
       </div>

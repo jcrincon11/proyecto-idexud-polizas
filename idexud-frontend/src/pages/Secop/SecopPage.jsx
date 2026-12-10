@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { RefreshCw, ExternalLink, Landmark, MapPin } from 'lucide-react';
 import DashboardHeader from '../../components/layout/DashboardHeader';
 import { Cargando, ErrorCaja, Vacio, BotonCarga } from '../../components/ui/Estados';
+import Pagination from '../../components/ui/Pagination';
 import { analiticaApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { haceCuanto, numero, pesosCorto } from '../../utils/formato';
@@ -60,6 +61,10 @@ export default function SecopPage() {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(null);
   const [tipo, setTipo] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const POR_PAGINA = 20;
+  // Al cambiar de tipo se vuelve a la primera página
+  const elegirTipo = (t) => { setTipo(t); setPagina(1); };
   const [sincronizando, setSincronizando] = useState(false);
 
   const cargar = useCallback(() => {
@@ -109,12 +114,12 @@ export default function SecopPage() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 ud-card overflow-hidden">
           <div className="flex flex-wrap gap-2 p-4 border-b border-gray-100">
-            <button onClick={() => setTipo('')}
+            <button onClick={() => elegirTipo('')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${!tipo ? 'bg-ud-gris-900 text-white border-ud-gris-900' : 'bg-white text-gray-600 border-gray-200'}`}>
               Todos
             </button>
             {Object.entries(TIPOS).map(([k, label]) => (
-              <button key={k} onClick={() => setTipo(k)}
+              <button key={k} onClick={() => elegirTipo(k)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${tipo === k ? 'bg-ud-gris-900 text-white border-ud-gris-900' : 'bg-white text-gray-600 border-gray-200'}`}>
                 {label} {datos?.por_tipo?.[k] ? `(${datos.por_tipo[k]})` : ''}
               </button>
@@ -127,7 +132,7 @@ export default function SecopPage() {
                    texto={datos.contratos_secop ? 'No hay diferencias de este tipo.' : 'Consulte SECOP II para descargar los contratos.'} />
           )}
           <ul className="divide-y divide-gray-50">
-            {visibles.slice(0, 200).map((h, i) => (
+            {visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map((h, i) => (
               <li key={i} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${SEVERIDAD[h.severidad] ?? SEVERIDAD.baja}`}>{h.severidad}</span>
@@ -146,6 +151,10 @@ export default function SecopPage() {
               </li>
             ))}
           </ul>
+          <div className="px-4 border-t border-gray-50">
+            <Pagination pagina={pagina} paginas={Math.ceil(visibles.length / POR_PAGINA)} total={visibles.length}
+                        porPagina={POR_PAGINA} onChange={setPagina} unidad="hallazgos" />
+          </div>
         </div>
         <div className="ud-card p-5">
           <h2 className="font-bold text-gray-800 text-sm">Contratos por departamento</h2>

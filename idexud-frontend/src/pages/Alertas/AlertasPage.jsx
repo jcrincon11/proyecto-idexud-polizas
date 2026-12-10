@@ -265,6 +265,7 @@ export default function AlertasPage() {
                 total={datos.total}
                 porPagina={datos.por_pagina}
                 onChange={setPagina}
+                unidad="alertas"
               />
             </div>
           )}

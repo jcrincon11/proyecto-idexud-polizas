@@ -1,12 +1,25 @@
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { MapPinOff } from 'lucide-react';
+import { Vacio } from './components/ui/Estados';
 import { Toaster } from 'sonner';
 import './index.css';
 import Layout from './components/layout/Layout.jsx';
 import { AuthProvider } from './context/AuthContext';
 import KeycloakGuard from './auth/KeycloakGuard.jsx';
 import { Cargando } from './components/ui/Estados.jsx';
+
+// Ruta inexistente: se avisa en lugar de llevar a Inicio sin explicación.
+function NoEncontrada() {
+  return (
+    <div className="ud-card">
+      <Vacio icono={MapPinOff} titulo="Página no encontrada" texto="La dirección no existe o fue movida.">
+        <Link to="/" className="mt-2 text-sm font-semibold text-ud-naranja hover:underline">Ir al inicio</Link>
+      </Vacio>
+    </div>
+  );
+}
 
 // Carga diferida por ruta (N-14): cada página se descarga solo cuando se visita.
 const DashboardGeneral = lazy(() => import('./pages/Dashboard/DashboardGeneral.jsx'));
@@ -56,7 +69,7 @@ function AppInterna() {
             <Route path="/alertas" element={pagina(AlertasPage)} />
             <Route path="/auditoria" element={pagina(AuditoriaPage)} />
             <Route path="/configuracion" element={pagina(ConfiguracionPage)} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NoEncontrada />} />
           </Route>
         </Routes>
       </AuthProvider>
