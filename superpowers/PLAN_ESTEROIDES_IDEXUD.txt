@@ -1100,6 +1100,8 @@
   2026-12-10  | E-26      | Reparar doble codificación al sincronizar| Parcial
   2026-12-10  | X-09      | Bot Telegram/Teams descartado          | Hecho
   2026-12-10  | E-30/E-31 | Número de póliza y botón Subir PDF     | Hecho
+  2026-12-10  | —         | Entregables: documento técnico, manual,| Hecho
+              |           | guion de demostración (ver sección 11) |
 
 
 ===============================================================================
@@ -1345,6 +1347,38 @@
      crear el realm de IDEXUD con los roles (ADMIN, PMO, JURIDICA...) y el
      cliente del frontend, y llenar KEYCLOAK_URL / KEYCLOAK_REALM /
      KEYCLOAK_CLIENT_ID y VITE_KEYCLOAK_* en .env.
+     (Hecho el 2026-12-10 en la oficina: la clave nueva de Gemini ya se probó y
+     las pruebas completas pasaron; quedan el push, ESLint y Keycloak.)
 
   5. REPORTAR E-26 al equipo de la API de proyectos del IDEXUD: 246
      proyectos traen "ï¿½" (letra perdida en su base de datos).
+
+
+===============================================================================
+ 11. ENTREGABLES PARA LA SUSTENTACIÓN (carpeta entregables/)
+===============================================================================
+  Hechos el 2026-12-10 por decisión del usuario: alinear el documento al
+  sistema real (no a lo que prometía la propuesta).
+
+  - Documento_Tecnico_Ingenieria_FaseII_Jean_Carlo_Rincon (.docx y .pdf),
+    36 páginas. Parte del Word original (portada, estilos, índices con campos
+    de Word) y reemplaza el contenido: objetivos, problema, Ishikawa,
+    RF-006..RF-013 de lo construido, RNF, reglas de negocio, sección 8.2.5
+    "Cambios frente a la propuesta" (Seguros del Estado, workflow de $30 M y
+    Excel cifrado → por qué se reemplazaron), 5 diagramas (casos de uso, 2 de
+    secuencia, arquitectura, MER) generados del código real, diccionario de
+    datos de las tablas nuevas, capturas reales en lugar de "mockups de
+    Figma", y capítulos nuevos de Implementación, Pruebas (110, por archivo;
+    asistente vs. SQL) y Conclusiones. Se quitaron cifras sin respaldo (412
+    registros, 60 %, 45 %). El original quedó intacto.
+  - Manual_Usuario_IDEXUD (.docx y .pdf), 19 páginas, 18 capturas en modo
+    demo. Cada botón citado se verificó en el código.
+  - Guion_Demostracion_IDEXUD (.docx y .pdf), 2 páginas: preparación, plan B
+    sin internet, recorrido de 9 tramos y preguntas probables.
+  - poliza_ejemplo.pdf: póliza ficticia para la demo de lectura con IA.
+
+  Revisar el usuario antes de entregar: nombre del tutor empresarial y datos
+  de la portada (vienen del original), y que "Pre-informe" siga siendo el
+  nombre correcto del entregable.
+
+  Al preparar los entregables se encontraron y corrigieron E-30 y E-31.
