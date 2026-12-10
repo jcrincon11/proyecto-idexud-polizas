@@ -1,7 +1,7 @@
 """
-Lectura automática del PDF de una póliza con Claude (N-07).
+Lectura automática del PDF de una póliza con IA (N-07).
 
-Se envía el PDF a la API de Claude con salida estructurada (JSON Schema): el
+Se envía el PDF al proveedor de IA configurado (Gemini, Ollama o Claude) con salida estructurada (JSON Schema): el
 modelo devuelve cada campo del formulario junto con el fragmento literal del
 PDF del que lo sacó ("evidencia"), para que la persona pueda verificarlo.
 
@@ -9,15 +9,10 @@ Nada se guarda aquí: el endpoint devuelve una propuesta y el usuario la revisa
 y confirma en el formulario de la póliza.
 """
 
-import base64
-import json
 import logging
-from dataclasses import dataclass
 from difflib import SequenceMatcher
 
-import anthropic
-
-from app.core.config import settings
+from app.services import ia_proveedores as prov
 
 logger = logging.getLogger("idexud.ia")
 
@@ -101,80 +96,22 @@ INSTRUCCIONES = (
 )
 
 
-class IANoDisponible(Exception):
-    """La función de IA no está configurada en el servidor."""
-
-
-class IARechazo(Exception):
-    """El modelo no pudo procesar el documento."""
-
-
-@dataclass
-class Resultado:
-    datos: dict
-    modelo: str
-    tokens_entrada: int
-    tokens_salida: int
-
-
-_cliente: anthropic.AsyncAnthropic | None = None
-
-
-def _cliente_ia() -> anthropic.AsyncAnthropic:
-    global _cliente
-    if not settings.ANTHROPIC_API_KEY:
-        raise IANoDisponible("Configure ANTHROPIC_API_KEY en el servidor para usar la lectura con IA.")
-    if _cliente is None:
-        _cliente = anthropic.AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=170.0)
-    return _cliente
+# Las excepciones viven en ia_proveedores; se reexportan para los endpoints.
+IANoDisponible = prov.IANoDisponible
+IARechazo = prov.IARechazo
+Resultado = prov.RespuestaIA
 
 
 async def extraer_poliza(contenido: bytes, content_type: str) -> Resultado:
-    cliente = _cliente_ia()
-    if content_type == "application/pdf":
-        adjunto = {"type": "document", "source": {
-            "type": "base64", "media_type": "application/pdf",
-            "data": base64.standard_b64encode(contenido).decode()}}
-    else:
-        adjunto = {"type": "image", "source": {
-            "type": "base64", "media_type": content_type,
-            "data": base64.standard_b64encode(contenido).decode()}}
-
-    try:
-        respuesta = await cliente.beta.messages.create(
-            model=settings.CLAUDE_MODEL,
-            max_tokens=16000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": ESQUEMA}},
-            system=INSTRUCCIONES,
-            messages=[{"role": "user", "content": [
-                adjunto, {"type": "text", "text": "Extrae los datos de esta póliza."}]}],
-        )
-    except anthropic.AuthenticationError as exc:
-        raise IANoDisponible("La clave de la API de Claude no es válida.") from exc
-    except anthropic.RateLimitError as exc:
-        raise IARechazo("El servicio de IA está ocupado. Intente en un minuto.") from exc
-    except anthropic.BadRequestError as exc:
-        logger.warning("Claude rechazó la solicitud: %s", exc.message)
-        raise IARechazo("El documento no se pudo procesar (¿PDF protegido o muy grande?).") from exc
-    except anthropic.APIConnectionError as exc:
-        raise IARechazo("No hay conexión con el servicio de IA.") from exc
-    except anthropic.APIStatusError as exc:
-        logger.error("Error de la API de Claude %s", exc.status_code)
-        raise IARechazo("El servicio de IA respondió con un error. Intente más tarde.") from exc
-
-    if respuesta.stop_reason == "refusal":
-        raise IARechazo("El modelo no procesó este documento.")
-    if respuesta.stop_reason == "max_tokens":
-        raise IARechazo("El documento es demasiado extenso para leerlo de una vez.")
-    texto = next((b.text for b in respuesta.content if b.type == "text"), None)
-    if not texto:
-        raise IARechazo("La IA no devolvió datos.")
-    datos = json.loads(texto)
-    return Resultado(datos=datos, modelo=respuesta.model,
-                     tokens_entrada=respuesta.usage.input_tokens,
-                     tokens_salida=respuesta.usage.output_tokens)
+    """Lee la póliza con el primer proveedor disponible (Gemini → Ollama → Claude)."""
+    respuesta = await prov.generar_json(
+        INSTRUCCIONES, "Extrae los datos de esta póliza.", ESQUEMA,
+        prov.Adjunto(contenido, content_type),
+    )
+    faltan = [c for c in ESQUEMA["required"] if c not in respuesta.datos]
+    if faltan:
+        raise IARechazo(f"La IA devolvió datos incompletos (faltan: {', '.join(faltan[:5])}).")
+    return respuesta
 
 
 def _normalizar(texto: str) -> str:

@@ -892,7 +892,37 @@
        responde con tabla y enlaces. Usa la API de Claude con herramientas
        de solo lectura y respeta el rol del usuario. Se ve muy bien en la
        sustentación.
-       Estado: PENDIENTE — no se construyó.
+       Estado: RESUELTO (2026-12-10). Página /asistente (menú Control).
+         Cómo funciona: la IA NO escribe SQL. Solo traduce la pregunta a
+         un "plan" con campos de lista cerrada (acción listar/contar/
+         sumar, estado, tipo, días para vencer, texto, cartera, orden,
+         límite). El servidor valida el plan, descarta lo que no esté en la
+         lista y ejecuta una consulta fija de solo lectura. La frase de
+         respuesta se arma con los datos reales; la IA no la inventa.
+         Cada consulta queda en Auditoría (CONSULTA_IA).
+         Proveedores (decisión del usuario: sin pagar Claude): Gemini
+         (plan gratuito, clave en aistudio.google.com) como principal y
+         Ollama local (ya instalado, modelo qwen2.5-coder:3b) de respaldo;
+         Claude queda como tercera opción si algún día hay clave. Orden en
+         IA_PROVEEDORES; si uno falla (sin clave, sin internet, límite
+         diario) se usa el siguiente. Código: app/services/ia_proveedores.py
+         (solo httpx, sin librerías nuevas salvo pypdf) y
+         asistente_service.py. GET /ia/estado dice qué hay disponible.
+         Defensas para el modelo pequeño (encontradas probando con Ollama
+         real): un texto, tipo, estado, acción o filtro de cartera que la
+         pregunta no menciona se descarta; con plazo de vencimiento se
+         ignora el estado; "vigentes" incluye las POR_VENCER (en la base
+         real no hay ninguna ACTIVA: 28 vencidas y 10 por vencer).
+         Privacidad: el plan gratuito de Gemini puede usar los datos para
+         entrenar; usarlo con los datos de demostración. Ollama no saca
+         datos del equipo.
+         Evidencia: 15 pruebas nuevas en tests/test_ia.py (104 en total,
+         sin llamar a ninguna IA real). Con Ollama real: "cumplimiento
+         que vence en 60 días" → 8 (igual que el SQL directo), "vencidas"
+         → 28, "5 de mayor valor" → 5 filas, "Seguros del Estado" → 15
+         (igual que el SQL). 7-20 s por pregunta en este PC. Verificado en
+         Chrome: menú, ejemplos, tabla con enlaces, 0 errores. Gemini queda
+         sin probar hasta que el usuario ponga su GEMINI_API_KEY.
 
  X-05  MAPA DE COLOMBIA CON LOS PROYECTOS                        ★★
        Los proyectos SIEXUD ya traen region_codigo. Un mapa por
@@ -1015,6 +1045,8 @@
               |           | unidad correcta en la paginación       |
   2026-12-10  | X-05      | Mapa de Colombia dibujado en /secop    | Hecho
   2026-12-10  | N-14      | React Query descartado; N-14 cerrado   | Hecho
+  2026-12-10  | X-04      | Asistente con IA gratis (Gemini→Ollama)| Hecho
+  2026-12-10  | N-07      | Lectura de PDF también con Gemini/Ollama| Hecho
 
 
 ===============================================================================
@@ -1042,11 +1074,16 @@
   Pendiente o sin verificar
     - La interfaz no se abrió en un navegador; se comprobó con build,
       pruebas y peticiones a la API.
-    - N-07 (lectura con IA) no se probó con una ANTHROPIC_API_KEY real ni
-      con pólizas reales. Sin clave el botón queda deshabilitado (503).
+    - N-07 (lectura con IA): ACTUALIZADO 2026-12-10. Ya no depende solo
+      de Claude: usa la misma cadena Gemini → Ollama. Probado con Ollama
+      real sobre una póliza de ejemplo generada: en 79 s sacó número,
+      aseguradora, tomador, vigencia, valor asegurado, prima, contrato y
+      tipo correctos, y reconoció la aseguradora de la base. Ollama lee el
+      texto del PDF (pypdf); un PDF escaneado sin texto necesita Gemini.
+      Falta probar con pólizas reales escaneadas.
     - Keycloak probado con tokens simulados; falta el realm real.
     - N-14 en curso: React Query, filtros guardados, acciones masivas.
-    - X-04 (asistente de preguntas) y X-09 (bot Telegram/Teams) sin hacer.
+    - X-04 RESUELTO (2026-12-10). X-09 (bot Telegram/Teams) sin hacer.
     - CI sin ESLint (no está instalado en el frontend).
     - npm audit: 2 avisos de Vite solo en desarrollo; requieren Vite 8.
     - idexud-frontend/.env.local aún tiene VITE_API_KEY; ya no se usa,

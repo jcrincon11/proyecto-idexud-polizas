@@ -33,6 +33,7 @@ const SiniestrosPage = lazy(() => import('./pages/Siniestros/SiniestrosPage.jsx'
 const CoberturaPage = lazy(() => import('./pages/Cobertura/CoberturaPage.jsx'));
 const RiesgoPage = lazy(() => import('./pages/Riesgo/RiesgoPage.jsx'));
 const SecopPage = lazy(() => import('./pages/Secop/SecopPage.jsx'));
+const AsistentePage = lazy(() => import('./pages/Asistente/AsistentePage.jsx'));
 const CorredoresList = lazy(() => import('./pages/Corredores/CorredoresList.jsx'));
 const AseguradorasList = lazy(() => import('./pages/Aseguradoras/AseguradorasList.jsx'));
 const AlertasPage = lazy(() => import('./pages/Alertas/AlertasPage.jsx'));
@@ -64,6 +65,7 @@ function AppInterna() {
             <Route path="/cobertura" element={pagina(CoberturaPage)} />
             <Route path="/riesgo" element={pagina(RiesgoPage)} />
             <Route path="/secop" element={pagina(SecopPage)} />
+            <Route path="/asistente" element={pagina(AsistentePage)} />
             <Route path="/corredores" element={pagina(CorredoresList)} />
             <Route path="/aseguradoras" element={pagina(AseguradorasList)} />
             <Route path="/alertas" element={pagina(AlertasPage)} />

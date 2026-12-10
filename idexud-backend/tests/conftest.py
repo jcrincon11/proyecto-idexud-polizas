@@ -15,6 +15,10 @@ os.environ.update({
     "SCHEDULER_ENABLED": "false",
     "MAIL_ENABLED": "false",
     "ANTHROPIC_API_KEY": "",
+    # Las pruebas nunca llaman a una IA real (ni la nube ni el Ollama del PC)
+    "GEMINI_API_KEY": "",
+    "OLLAMA_URL": "http://127.0.0.1:9",
+    "IA_PROVEEDORES": "gemini,ollama",
     "AMBIENTE": "development",
 })
 

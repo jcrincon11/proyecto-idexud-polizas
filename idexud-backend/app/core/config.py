@@ -65,9 +65,21 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "./uploads"
     MAX_UPLOAD_SIZE_MB: int = 10
 
-    # ── Inteligencia artificial (Claude) ─────────────────────────────────────
+    # ── Inteligencia artificial ──────────────────────────────────────────────
+    # Proveedores en orden de preferencia; si uno falla (sin clave, sin
+    # internet, límite diario) se intenta el siguiente.
+    IA_PROVEEDORES: str = "gemini,ollama"
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    # Ollama corre en el PC; desde Docker se llega por host.docker.internal
+    OLLAMA_URL: str = "http://host.docker.internal:11434"
+    OLLAMA_MODEL: str = "qwen2.5-coder:3b"
     ANTHROPIC_API_KEY: str = ""
     CLAUDE_MODEL: str = "claude-opus-5-5"
+
+    @property
+    def ia_proveedores(self) -> list[str]:
+        return [x.strip().lower() for x in self.IA_PROVEEDORES.split(",") if x.strip()]
 
     # ── Integraciones externas ───────────────────────────────────────────────
     SECOP_DATASET_URL: str = "https://www.datos.gov.co/resource/jbjy-vk9h.json"

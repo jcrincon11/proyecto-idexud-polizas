@@ -211,6 +211,12 @@ export const analiticaApi = {
   expedienteProyecto: (id) => descargarArchivo(`/proyectos/${id}/expediente.zip`, `expediente-proyecto-${id}.zip`),
 };
 
+export const asistenteApi = {
+  estado: () => api.get('/ia/estado'),
+  // La IA local (Ollama) puede tardar; se da hasta 5 minutos
+  preguntar: (pregunta) => api.post('/asistente', { pregunta }, { timeout: 300_000 }),
+};
+
 export const reportesApi = {
   excelCartera: () => descargarArchivo('/reportes/excel', 'cartera-idexud.xlsx'),
   // Solo las pólizas seleccionadas en el listado (acción masiva)

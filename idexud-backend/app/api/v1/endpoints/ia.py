@@ -9,6 +9,7 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +17,8 @@ from app.api.deps import CurrentUser, get_db, require_roles
 from app.models.aseguradora import Aseguradora
 from app.models.contratista import Contratista
 from app.services import documentos_service as docs
+from app.services import asistente_service
+from app.services import ia_proveedores
 from app.services import ia_service as ia
 from app.services.auditoria_service import registrar_evento
 
@@ -57,3 +60,28 @@ async def extraer_pdf(db: DbSession, usuario: CurrentUser, archivo: UploadFile =
         "sugerencias": {"aseguradora_id": aseguradora_id, "contratista_id": contratista_id},
         "modelo": resultado.modelo,
     }
+
+
+@router.get("/ia/estado", summary="Proveedores de IA configurados")
+async def estado_ia():
+    return await ia_proveedores.estado()
+
+
+class Pregunta(BaseModel):
+    pregunta: str = Field(min_length=3, max_length=500)
+
+
+@router.post("/asistente", summary="Preguntar sobre las pólizas en lenguaje natural (X-04)")
+async def asistente(datos: Pregunta, db: DbSession, usuario: CurrentUser):
+    """Solo lectura: la IA arma un plan de búsqueda y el servidor lo ejecuta."""
+    try:
+        r = await asistente_service.preguntar(db, datos.pregunta.strip())
+    except ia.IANoDisponible as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc))
+    except ia.IARechazo as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc))
+    registrar_evento(db.sync_session, accion="CONSULTA_IA", entidad="poliza",
+                     descripcion=f"Asistente ({r['modelo']}): «{datos.pregunta[:150]}»")
+    await db.commit()
+    logger.info("Asistente por %s: %s", usuario.email, r["plan"])
+    return r

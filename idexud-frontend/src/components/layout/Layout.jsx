@@ -10,7 +10,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, FileText, AlertTriangle, Wallet, Bell, Settings, ChevronLeft,
   ChevronRight, Building2, Users, FolderKanban, BarChart3, ShieldCheck, Gauge,
-  Landmark, LifeBuoy, History, Search,
+  Landmark, LifeBuoy, History, Search, Sparkles,
 } from 'lucide-react';
 
 import { UserRolBadge, useAuth } from '../../context/AuthContext';
@@ -42,6 +42,7 @@ const SECCIONES = [
       { label: 'Cobertura', icon: ShieldCheck, href: '/cobertura', descripcion: 'Semáforo de amparos por contrato' },
       { label: 'Riesgo', icon: Gauge, href: '/riesgo', descripcion: 'Índice de riesgo' },
       { label: 'SECOP II', icon: Landmark, href: '/secop', descripcion: 'Cruce con datos abiertos' },
+      { label: 'Asistente', icon: Sparkles, href: '/asistente', descripcion: 'Preguntas con IA' },
     ],
   },
   {
