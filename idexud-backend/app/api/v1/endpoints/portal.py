@@ -48,34 +48,69 @@ class EnlaceCrear(BaseModel):
     enviar_correo: bool = True
 
 
-@router_privado.post("/polizas/{poliza_id}/enlace-corredor", status_code=status.HTTP_201_CREATED,
-                     dependencies=[require_roles("PMO", "JURIDICA")])
-async def crear_enlace(poliza_id: int, datos: EnlaceCrear, db: DbSession, usuario: CurrentUser):
-    p = (await db.execute(select(Poliza).options(selectinload(Poliza.corredor)).where(Poliza.id == poliza_id))).scalar_one_or_none()
-    if p is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Póliza no encontrada.")
+async def _crear_enlace(db: AsyncSession, p: Poliza, dias_vigencia: int, mensaje: str | None,
+                        enviar: bool, creado_por: str) -> dict:
+    """Crea el enlace firmado de una póliza y, si hay corredor, le envía el correo."""
     token = secrets.token_urlsafe(32)
-    expira = datetime.now(timezone.utc) + timedelta(days=datos.dias_vigencia)
+    expira = datetime.now(timezone.utc) + timedelta(days=dias_vigencia)
     db.add(EnlaceCorredor(token_hash=_hash(token), poliza_id=p.id, corredor_id=p.corredor_id,
-                          mensaje=datos.mensaje, creado_por=usuario.email, expira_at=expira))
+                          mensaje=mensaje, creado_por=creado_por, expira_at=expira))
     url = f"{settings.FRONTEND_URL.rstrip('/')}/portal/{token}"
 
     envio = None
-    if datos.enviar_correo and p.corredor and p.corredor.email_principal:
+    if enviar and p.corredor and p.corredor.email_principal:
         cuerpo = plantilla(
             "Solicitud de documento de póliza",
             f"<p>Hola {p.corredor.nombre_corredor},</p>"
             f"<p>IDEXUD le solicita cargar el documento actualizado de esta póliza:</p>"
             + tabla([("Póliza", p.numero_poliza), ("Tipo", p.tipo.value),
                      ("Vence", p.vigencia_hasta.strftime("%d/%m/%Y"))])
-            + (f"<p><i>{datos.mensaje}</i></p>" if datos.mensaje else "")
+            + (f"<p><i>{mensaje}</i></p>" if mensaje else "")
             + f"<p>El enlace es personal, de un solo uso y vence el {expira:%d/%m/%Y}.</p>",
             "Cargar documento", url,
         )
         resultado = await enviar_correo([p.corredor.email_principal], f"IDEXUD — cargar póliza {p.numero_poliza}", cuerpo)
         envio = resultado.detalle
-    await db.commit()
     return {"url": url, "expira": expira.isoformat(), "correo": envio}
+
+
+@router_privado.post("/polizas/{poliza_id}/enlace-corredor", status_code=status.HTTP_201_CREATED,
+                     dependencies=[require_roles("PMO", "JURIDICA")])
+async def crear_enlace(poliza_id: int, datos: EnlaceCrear, db: DbSession, usuario: CurrentUser):
+    p = (await db.execute(select(Poliza).options(selectinload(Poliza.corredor)).where(Poliza.id == poliza_id))).scalar_one_or_none()
+    if p is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Póliza no encontrada.")
+    respuesta = await _crear_enlace(db, p, datos.dias_vigencia, datos.mensaje, datos.enviar_correo, usuario.email)
+    await db.commit()
+    return respuesta
+
+
+class EnlacesEnBloque(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=200)
+    dias_vigencia: int = Field(default=7, ge=1, le=30)
+    mensaje: str | None = Field(default=None, max_length=1000)
+
+
+@router_privado.post("/polizas/enlaces-corredor", summary="Pedir documento a los corredores de varias pólizas",
+                     dependencies=[require_roles("PMO", "JURIDICA")])
+async def crear_enlaces_en_bloque(datos: EnlacesEnBloque, db: DbSession, usuario: CurrentUser):
+    """Acción masiva del listado: un enlace y un correo por póliza con corredor.
+    Las que no tienen corredor con correo se devuelven aparte para gestionarlas a mano."""
+    polizas = (await db.execute(
+        select(Poliza).options(selectinload(Poliza.corredor))
+        .where(Poliza.id.in_(datos.ids)).order_by(Poliza.numero_poliza)
+    )).scalars().all()
+    enviados, sin_corredor = [], []
+    for p in polizas:
+        if not (p.corredor and p.corredor.email_principal):
+            sin_corredor.append({"poliza_id": p.id, "numero_poliza": p.numero_poliza})
+            continue
+        r = await _crear_enlace(db, p, datos.dias_vigencia, datos.mensaje, True, usuario.email)
+        enviados.append({"poliza_id": p.id, "numero_poliza": p.numero_poliza,
+                         "corredor": p.corredor.nombre_corredor, **r})
+    await db.commit()
+    no_encontradas = sorted(set(datos.ids) - {p.id for p in polizas})
+    return {"enviados": enviados, "sin_corredor": sin_corredor, "no_encontradas": no_encontradas}
 
 
 async def _enlace_valido(db: AsyncSession, token: str) -> EnlaceCorredor:

@@ -11,6 +11,8 @@ import { progresoDeEstado } from '../../utils/progress';
 import { solicitudesApi, polizasApi, siexudApi } from '../../services/api';
 import DashboardHeader from '../../components/layout/DashboardHeader';
 import Pagination from '../../components/ui/Pagination';
+import BarraSeleccion from '../../components/polizas/BarraSeleccion';
+import FiltrosPolizas from '../../components/polizas/FiltrosPolizas';
 
 function formatCOP(valor) {
   if (valor == null) return '—';
@@ -62,11 +64,34 @@ export default function PolizasList() {
   }, []);
 
   const navigate = useNavigate();
-  const { usuario } = useAuth();
+  const { usuario, tieneRol } = useAuth();
   const { polizas, total, paginas, porPagina, pagina, setPagina, loading, error, filtros, setFiltros, refetch } =
     usePolizas({ ordenar: 'reciente' });
   const { stats: pStats, refetch: refetchStats } = usePolizaStats();
   const esAdmin = usuario?.rol === 'ADMIN';
+
+  // ── Selección para acciones masivas (se conserva al cambiar de página) ──
+  const [seleccion, setSeleccion] = useState(() => new Set());
+  const idsPagina = polizas.map((p) => p.id);
+  const todaLaPagina = idsPagina.length > 0 && idsPagina.every((id) => seleccion.has(id));
+  const alternar = (id) => setSeleccion((prev) => {
+    const s = new Set(prev);
+    if (s.has(id)) s.delete(id); else s.add(id);
+    return s;
+  });
+  const alternarPagina = () => setSeleccion((prev) => {
+    const s = new Set(prev);
+    idsPagina.forEach((id) => (todaLaPagina ? s.delete(id) : s.add(id)));
+    return s;
+  });
+
+  // Filtros de FiltrosPolizas: también sincronizan la caja de búsqueda
+  const cambiarFiltros = useCallback((f) => {
+    setBusquedaLocal(f.busqueda ?? '');
+    setFiltros(f);
+  }, [setFiltros]);
+  const hayFiltros = Boolean(filtros.estado || filtros.tipo || filtros.busqueda);
+  const columnas = (esAdmin ? 8 : 7) + 1;
 
   // Refresca tanto la tabla como las tarjetas de resumen
   const refetchTodo = useCallback(() => {
@@ -231,6 +256,13 @@ export default function PolizasList() {
           )}
         </div>
 
+        <FiltrosPolizas filtros={filtros} onCambiar={cambiarFiltros} />
+        <BarraSeleccion
+          ids={[...seleccion]}
+          puedePedirDocumento={tieneRol('PMO', 'JURIDICA')}
+          onLimpiar={() => setSeleccion(new Set())}
+        />
+
         {/* Banner de error de conexión */}
         {error && !loading && (
           <div className="mx-5 mt-4 flex items-start gap-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200">
@@ -254,6 +286,11 @@ export default function PolizasList() {
           <table className="w-full min-w-[800px]">
             <thead>
               <tr className="bg-ud-gris-50">
+                <th className="pl-4 py-3 w-8">
+                  <input type="checkbox" aria-label="Seleccionar las pólizas de esta página"
+                         checked={todaLaPagina} onChange={alternarPagina}
+                         className="w-4 h-4 accent-[#CC6628] cursor-pointer" />
+                </th>
                 {['Número / Proyecto', 'Tipo', 'Contratista', 'Vigencia Hasta', 'Valor', 'Estado', 'Progreso', ...(esAdmin ? ['Acciones'] : [])].map((col) => (
                   <th key={col} className="px-4 py-3 text-left text-[10px] font-semibold text-ud-gris-claro uppercase tracking-wider">{col}</th>
                 ))}
@@ -263,6 +300,7 @@ export default function PolizasList() {
               {/* Skeleton de carga */}
               {loading && Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i} className="animate-pulse">
+                  <td className="pl-4 py-3.5" />
                   <td className="px-4 py-3.5"><div className="h-3.5 bg-gray-100 rounded w-32 mb-1" /><div className="h-2.5 bg-gray-50 rounded w-24" /></td>
                   <td className="px-4 py-3.5"><div className="h-5 bg-gray-100 rounded-full w-20" /></td>
                   <td className="px-4 py-3.5"><div className="h-3.5 bg-gray-100 rounded w-28" /></td>
@@ -275,32 +313,27 @@ export default function PolizasList() {
               ))}
 
               {/* Sin datos — sin pólizas en la BD */}
-              {!loading && !error && polizas.length === 0 && (
+              {!loading && !error && polizas.length === 0 && !hayFiltros && (
                 <tr>
-                  <td colSpan={esAdmin ? 8 : 7} className="py-16 text-center">
+                  <td colSpan={columnas} className="py-16 text-center">
                     <div className="text-4xl mb-3">📋</div>
                     <p className="font-semibold text-ud-gris text-sm">No hay pólizas registradas</p>
-                    <p className="text-xs text-ud-gris-claro mt-1">
-                      Use <strong>Sembrar demo</strong> en el formulario o registre una póliza nueva.
-                    </p>
+                    <p className="text-xs text-ud-gris-claro mt-1">Registre una póliza nueva.</p>
                   </td>
                 </tr>
               )}
 
-              {/* Sin resultados — hay pólizas pero el filtro no coincide */}
-              {!loading && !error && polizas.length > 0 && polizasOrdenadas.length === 0 && (
+              {/* Sin resultados con los filtros actuales */}
+              {!loading && !error && polizas.length === 0 && hayFiltros && (
                 <tr>
-                  <td colSpan={esAdmin ? 8 : 7} className="py-16 text-center">
+                  <td colSpan={columnas} className="py-16 text-center">
                     <div className="text-4xl mb-3">🔍</div>
-                    <p className="font-semibold text-ud-gris text-sm">No se encontraron pólizas que coincidan con la búsqueda</p>
-                    <p className="text-xs text-ud-gris-claro mt-1">
-                      Intenta con un número de póliza o nombre de entidad diferente.
-                    </p>
+                    <p className="font-semibold text-ud-gris text-sm">Ninguna póliza coincide con los filtros</p>
                     <button
-                      onClick={() => aplicarBusqueda('')}
+                      onClick={() => cambiarFiltros({ ordenar: filtros.ordenar })}
                       className="mt-3 text-xs text-ud-naranja hover:underline font-medium"
                     >
-                      Limpiar búsqueda
+                      Limpiar filtros
                     </button>
                   </td>
                 </tr>
@@ -310,7 +343,12 @@ export default function PolizasList() {
               {!loading && polizasOrdenadas.map((p) => {
                 const { porcentaje, colorHex, completados, totalPasos } = progresoDeEstado(p, p.checklist ?? null);
                 return (
-                  <tr key={p.id} className="group hover:bg-ud-naranja-50/30 transition-colors cursor-pointer" onClick={() => navigate(`/polizas/${p.id}`)}>
+                  <tr key={p.id} className={`group hover:bg-ud-naranja-50/30 transition-colors cursor-pointer ${seleccion.has(p.id) ? 'bg-ud-naranja-50/40' : ''}`} onClick={() => navigate(`/polizas/${p.id}`)}>
+                    <td className="pl-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                      <input type="checkbox" aria-label={`Seleccionar ${p.numero_poliza}`}
+                             checked={seleccion.has(p.id)} onChange={() => alternar(p.id)}
+                             className="w-4 h-4 accent-[#CC6628] cursor-pointer" />
+                    </td>
                     <td className="px-4 py-3.5">
                       <p className="font-semibold text-sm text-ud-gris group-hover:text-ud-naranja">{p.numero_poliza || 'PENDIENTE'}</p>
                       <p className="text-[10px] text-ud-gris-claro">CC: {p.centro_costo_solicitante || '---'}</p>

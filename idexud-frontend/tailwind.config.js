@@ -83,8 +83,11 @@ export default {
         },
       },
       animation: {
-        "fade-in":  "fade-in 0.35s ease-out both",
-        "slide-in": "slide-in 0.3s ease-out both",
+        // "backwards" y no "both": al terminar no debe quedar un transform,
+        // porque convierte la página en contenedor de los position:fixed y
+        // los modales se centraban en la página larga, fuera de la pantalla.
+        "fade-in":  "fade-in 0.35s ease-out backwards",
+        "slide-in": "slide-in 0.3s ease-out backwards",
         "pulse-dot":"pulse-dot 1.8s ease-in-out infinite",
       },
     },

@@ -45,12 +45,12 @@
 
   Conteo por severidad:   Crítica: 6 | Alta: 7 | Media: 5 | Baja: 2
   Estado general (2026-12-10): 20 de 20 errores resueltos y verificados.
-                          Revisión en navegador: 8 errores nuevos (E-21 a
-                          E-28); 7 resueltos, E-26 depende de la API de
+                          Revisión en navegador: 9 errores nuevos (E-21 a
+                          E-29); 8 resueltos, E-26 depende de la API de
                           proyectos. N-15 (modo demo) agregado.
                           13 de 14 funcionalidades nuevas resueltas (N-14 en
                           curso); 7 de 9 sugerencias hechas (faltan X-04, X-09).
-                          84 pruebas automáticas en verde y CI configurado.
+                          90 pruebas automáticas en verde y CI configurado.
 
 
 ===============================================================================
@@ -518,6 +518,28 @@
               esas sí tienen controles de página.
 
 -------------------------------------------------------------------------------
+ E-29  LAS VENTANAS (MODALES) SE ABRÍAN FUERA DE LA PANTALLA
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Frontend (todas las páginas) | Estado: RESUELTO
+   Evidencia: Al probar N-14 en Chrome con la página bajada, se oscurecía el
+              fondo pero el cuadro de la ventana no aparecía. Medición: la
+              raíz de la página conservaba transform matrix(1,0,0,1,0,0).
+   Causa:     La animación fade-in (tailwind.config.js) usaba
+              animation-fill-mode "both", que deja el último transform puesto
+              al terminar. Un transform convierte al contenedor en la
+              referencia de los position:fixed, así que todas las ventanas se
+              centraban en la página entera (que puede medir miles de
+              píxeles) y no en la pantalla.
+   Impacto:   Cualquier ventana abierta con la página bajada: eliminar
+              póliza, editar cartera, nueva solicitud, proyectos, etc.
+   Solución:  fill-mode "backwards" en fade-in y slide-in: la animación se ve
+              igual pero no deja transform al terminar. Una línea, arregla
+              todas las ventanas a la vez.
+   Resultado: Verificado en Chrome: transform de la raíz = none, y con la
+              página bajada 5.000 px la ventana aparece centrada (título en
+              y = 282 de 900).
+
+-------------------------------------------------------------------------------
  E-26  TEXTO DAÑADO EN NOMBRES DE PROYECTOS SIEXUD
 -------------------------------------------------------------------------------
    Severidad: BAJA | Módulo: Integración SIEXUD | Estado: PENDIENTE (origen)
@@ -764,8 +786,23 @@
               carga diferida de las 17 rutas (bundle principal de 786 KB a
               322 KB), componentes de carga/vacío/error comunes. La
               paginación ahora tiene controles en /polizas y el orden se
-              aplica en el servidor (E-21, E-22). Falta: React Query, filtros
-              guardados y acciones masivas.
+              aplica en el servidor (E-21, E-22).
+              Acciones masivas (2026-12-10): casillas por fila y por página
+              (la selección se conserva al cambiar de página) y una barra
+              con "Exportar a Excel" (GET /reportes/excel?ids=...) y "Pedir
+              documento a corredores" (POST /polizas/enlaces-corredor: un
+              enlace del portal X-07 y un correo por póliza; las que no tienen
+              corredor se listan aparte; solo PMO y Jurídica; 1 a 200
+              pólizas). No se incluyó borrado masivo: es irreversible.
+              Filtros guardados: selectores de estado y tipo, accesos
+              rápidos (Por vencer, Vencidas, Cumplimiento vigentes) y
+              "Guardar filtro" con nombre, en el navegador de cada usuario.
+              Verificado: tests/test_acciones_masivas.py (6 pruebas) y prueba
+              en Chrome en modo demo: filtros, filtro guardado tras recargar,
+              Excel con exactamente las 2 seleccionadas, y 20 seleccionadas
+              → 15 solicitudes enviadas + 5 sin corredor listadas.
+              Falta: React Query (cambio interno de caché; no se ve en la
+              interfaz).
 
 
 -------------------------------------------------------------------------------
@@ -961,6 +998,8 @@
   2026-12-10  | E-26      | Se reporta a la API de proyectos       | Pendiente
   2026-12-10  | N-15      | Modo demostración con datos ficticios  | Hecho
               |           | en base aparte + acceso directo        |
+  2026-12-10  | N-14      | Acciones masivas y filtros guardados   | Hecho
+  2026-12-10  | E-29      | Ventanas fuera de pantalla (animación) | Hecho
 
 
 ===============================================================================

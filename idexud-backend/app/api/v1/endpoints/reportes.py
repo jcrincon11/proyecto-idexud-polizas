@@ -1,9 +1,9 @@
 import io
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -47,13 +47,22 @@ def _fmt_fecha(valor) -> str:
     return str(valor)
 
 @router.get("/excel", summary="Exportar cartera a Excel")
-async def exportar_excel(db: AsyncSession = Depends(get_db)):
+async def exportar_excel(
+    db: AsyncSession = Depends(get_db),
+    ids: Annotated[
+        list[int] | None,
+        Query(max_length=500, description="Solo estas pólizas (selección del listado). Vacío = todas."),
+    ] = None,
+):
     # 1. CONSULTA REAL A LA BASE DE DATOS
-    result = await db.execute(
+    consulta = (
         select(Poliza)
         .options(selectinload(Poliza.aseguradora), selectinload(Poliza.contratista))
         .order_by(Poliza.created_at.desc())
     )
+    if ids:
+        consulta = consulta.where(Poliza.id.in_(ids))
+    result = await db.execute(consulta)
     polizas = result.scalars().all()
 
     # 2. CREAR EXCEL

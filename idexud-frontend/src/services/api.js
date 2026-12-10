@@ -35,6 +35,8 @@ const api = axios.create({
   baseURL: API_URL,
   timeout: 30_000,
   headers: { Accept: 'application/json' },
+  // Listas como ids=1&ids=2 (lo que espera FastAPI), no ids[]=1&ids[]=2
+  paramsSerializer: { indexes: null },
 });
 
 api.interceptors.request.use((config) => {
@@ -141,6 +143,7 @@ export const polizasApi = {
   sugerenciasProyecto: (id) => api.get(`/polizas/${id}/sugerencias-proyecto`),
   vincularProyecto: (id, proyectoId) => api.put(`/polizas/${id}/proyecto`, { proyecto_siexud_id: proyectoId }),
   crearEnlaceCorredor: (id, body) => api.post(`/polizas/${id}/enlace-corredor`, body),
+  crearEnlacesEnBloque: (body) => api.post('/polizas/enlaces-corredor', body),
   expediente: (id, numero) => descargarArchivo(`/polizas/${id}/expediente.zip`, `expediente-${numero ?? id}.zip`),
   extraerPdf: (archivo) => {
     const fd = new FormData();
@@ -210,6 +213,8 @@ export const analiticaApi = {
 
 export const reportesApi = {
   excelCartera: () => descargarArchivo('/reportes/excel', 'cartera-idexud.xlsx'),
+  // Solo las pólizas seleccionadas en el listado (acción masiva)
+  excelSeleccion: (ids) => descargarArchivo('/reportes/excel', 'polizas-seleccion-idexud.xlsx', { ids }),
 };
 
 export const aseguradorasApi = {
