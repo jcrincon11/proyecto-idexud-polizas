@@ -3,6 +3,7 @@ Servicio de integración con la API SIEXUD (OFEX UD).
 Consume el endpoint público de proyectos y sincroniza con la tabla proyectos_siexud.
 """
 import logging
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -38,21 +39,56 @@ def _parse_decimal(valor: Any) -> Decimal | None:
         return None
 
 
+def _byte(c: str) -> int | None:
+    """Byte que produjo el carácter al leer UTF-8 como Windows-1252 (o Latin-1)."""
+    try:
+        return c.encode("cp1252")[0]
+    except UnicodeEncodeError:
+        return ord(c) if ord(c) < 256 else None
+
+
+# Un carácter inicial de UTF-8 (Ã, Â, ï...) seguido de 1-3 de continuación
+_SECUENCIA = re.compile("[Â-ô][-¿ŒœŠšŸŽž"
+                        "ƒˆ˜–—‘-„†-•…‰"
+                        "‹›€™]{1,3}")
+
+
+def reparar_texto(valor: str | None) -> str | None:
+    """E-26: deshace la doble codificación ("GestiÃ³n" → "Gestión").
+
+    Se repara secuencia por secuencia, así un texto que mezcla partes bien y
+    mal escritas no se daña. Lo que no forma UTF-8 válido se deja igual.
+    """
+    if not valor:
+        return valor
+
+    def arreglar(m: re.Match) -> str:
+        datos = [_byte(c) for c in m.group()]
+        if None in datos:
+            return m.group()
+        try:
+            return bytes(datos).decode("utf-8")
+        except UnicodeDecodeError:
+            return m.group()
+
+    return _SECUENCIA.sub(arreglar, valor)
+
+
 def _mapear_proyecto(raw: dict) -> dict:
     """Convierte un dict crudo de la API al dict de campos del modelo."""
     return {
         "numero_interno": int(raw["numero_interno"]),
         "numero_externo": raw.get("numero_externo"),
         "anio": raw.get("año"),
-        "nombre": (raw.get("nombre") or "")[:2000],
-        "objeto": raw.get("objeto"),
+        "nombre": reparar_texto(raw.get("nombre") or "")[:2000],
+        "objeto": reparar_texto(raw.get("objeto")),
         "estado": raw.get("estado"),
         "tipo_financiacion": raw.get("tipo_financiacion"),
-        "region_impactada": raw.get("region_impactada"),
+        "region_impactada": reparar_texto(raw.get("region_impactada")),
         "region_codigo": raw.get("region_codigo"),
-        "entidad_contratante": raw.get("entidad_contratante"),
-        "dependencia_ejecutora": raw.get("dependencia_ejecutora"),
-        "supervisor": raw.get("supervisor"),
+        "entidad_contratante": reparar_texto(raw.get("entidad_contratante")),
+        "dependencia_ejecutora": reparar_texto(raw.get("dependencia_ejecutora")),
+        "supervisor": reparar_texto(raw.get("supervisor")),
         "correo_principal": raw.get("correo_principal"),
         "fecha_suscripcion": _parse_date(raw.get("fecha_suscripcion")),
         "fecha_inicio": _parse_date(raw.get("fecha_inicio")),

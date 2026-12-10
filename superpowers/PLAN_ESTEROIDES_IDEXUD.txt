@@ -553,8 +553,19 @@
               (la que consume integracion_siexud.py; según el equipo, ahí
               está la base de todos los proyectos). Los 5 con doble
               codificación se pueden reparar al sincronizar.
-   Resultado: Sin cambios en el sistema; queda como reporte para el equipo
-              de la API.
+   Resultado: PARCIAL (2026-12-10). Lo reparable ya se repara al
+              sincronizar: reparar_texto() en integracion_siexud.py deshace
+              la doble codificación ("GestiÃ³n" → "Gestión", "NÂº" → "Nº",
+              "Ã“" → "Ó"; el texto dañado viene de Windows-1252, no de
+              Latin-1) en nombre, objeto, entidad, dependencia, supervisor y
+              región. Repara secuencia por secuencia, así no daña un texto
+              que mezcla partes bien y mal escritas. Los "ï¿½" quedan como un
+              solo "�": esa letra se perdió en el origen y no se adivina.
+              4 pruebas en tests/test_texto_siexud.py (pasan; corridas sin
+              base porque Docker estaba apagado; falta la suite completa).
+              Los proyectos ya guardados se arreglan en la próxima
+              sincronización (requiere internet). Los 246 con "ï¿½" siguen
+              siendo un reporte para el equipo de la API.
 
 -------------------------------------------------------------------------------
  E-27  DETALLES DE PRESENTACIÓN
@@ -1056,6 +1067,7 @@
   2026-12-10  | N-07      | Lectura de PDF también con Gemini/Ollama| Hecho
   2026-12-10  | X-04      | Gemini probado con clave real; respaldo| Hecho
               |           | a Ollama comprobado                    |
+  2026-12-10  | E-26      | Reparar doble codificación al sincronizar| Parcial
 
 
 ===============================================================================
