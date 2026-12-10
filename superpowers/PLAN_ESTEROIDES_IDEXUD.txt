@@ -1102,6 +1102,8 @@
   2026-12-10  | E-30/E-31 | Número de póliza y botón Subir PDF     | Hecho
   2026-12-10  | —         | Entregables: documento técnico, manual,| Hecho
               |           | guion de demostración (ver sección 11) |
+  2026-12-10  | —         | Presentación HTML y mensaje al ing.    | Hecho
+              |           | Juan (ver sección 13)                  |
 
 
 ===============================================================================
@@ -1403,3 +1405,23 @@
   4. Probar la lectura con IA con una póliza real escaneada.
   5. Keycloak real (opcional) y reportar E-26 al equipo de la API.
   6. Ensayar la demostración con el guion (entregables/Guion_...).
+
+
+===============================================================================
+ 13. PRESENTACIÓN HTML Y MENSAJE AL ING. JUAN (2026-12-10)
+===============================================================================
+  - presentacion/index.html (+ styles.css, tokens.css, base.css, img/): página
+    para la sustentación ante un ingeniero de software senior, tema Cobalt
+    (skill hallmark, sloplint limpio). Secciones: portada con el tablero,
+    práctica I frente a práctica II, arquitectura en capas (versiones
+    verificadas en requirements.txt, package.json, docker-compose.yml y
+    ci.yml), seis módulos en pestañas con capturas reales, flujo del
+    asistente con el código real de asistente_service.py y sus cuatro
+    defensas, y cifras (110 pruebas, 30 de 31 errores, 13 migraciones, 2
+    proveedores de IA). A pedido del usuario se quitaron la sección final
+    "Verlo funcionando" y el atajo de teclado. Commits 9f6c2f3 y 50173f2.
+  - Mensaje para el ing. Juan redactado (no se pudo cuadrar la reunión): resume
+    lo hecho en la práctica, aclara que el login institucional quedó como lo
+    dejó su equipo y que solo se le contactará para la presentación. Lo envía
+    el usuario.
+  - Pendiente: git push (sigue sin subirse nada de feat/esteroides).
