@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDEXUD, práctica II</title>
+<meta name="description" content="Presentación del sistema de pólizas IDEXUD: lo heredado de la práctica anterior y lo construido en esta práctica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container">
+    <a class="wordmark" href="#inicio" aria-label="IDEXUD, inicio">IDEXUD</a>
+    <span class="nav-hint">Avanza con <kbd>→</kbd> o <kbd>Espacio</kbd></span>
+    <a class="key key--primary key--sm" href="http://localhost:8081">Abrir el sistema</a>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="inicio">
+  <div class="container">
+    <div>
+      <h1>Pólizas que avisan antes de vencer</h1>
+      <p class="lead">Práctica II: del registro de pólizas a la vigilancia de cada contrato.</p>
+      <div class="actions">
+        <a class="key key--primary" href="http://localhost:8081">Abrir el sistema</a>
+        <a class="key" href="#antes">Ver qué cambió</a>
+      </div>
+    </div>
+    <figure class="shot">
+      <img src="img/02_tablero.png" width="1440" height="900" alt="Tablero de IDEXUD con pólizas por estado y vencimientos del mes" fetchpriority="high">
+      <figcaption>Tablero, con datos de demostración</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="antes">
+  <div class="container">
+    <div class="head">
+      <h2>Lo que recibí y lo que construí</h2>
+      <p>La práctica anterior dejó el registro. Esta práctica lo puso a vigilar, medir y responder.</p>
+    </div>
+    <div class="ledger">
+      <div class="col">
+        <h3>Práctica I</h3>
+        <p>Base heredada</p>
+        <ul>
+          <li>Registro de pólizas</li>
+          <li>Cartera</li>
+          <li>Corredores</li>
+          <li>Aseguradoras</li>
+          <li>Proyectos de SIEXUD</li>
+          <li>Anexos y checklist</li>
+          <li>Exportar a Excel</li>
+        </ul>
+      </div>
+      <div class="col col--new">
+        <h3>Práctica II</h3>
+        <p>Construido en esta práctica</p>
+        <ul>
+          <li>Alertas de vencimiento</li>
+          <li>Tablero y calendario</li>
+          <li>Cobertura por proyecto</li>
+          <li>Riesgo y expediente</li>
+          <li>SECOP II con mapa</li>
+          <li>Siniestros</li>
+          <li>Auditoría</li>
+          <li>Portal del corredor</li>
+          <li>Lectura de PDF con IA</li>
+          <li>Asistente de preguntas</li>
+          <li>Búsqueda con Ctrl K</li>
+          <li>Informe mensual en PDF</li>
+          <li>Modo demostración</li>
+          <li>Docker y respaldo diario</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="modulos" class="tight-top">
+  <div class="container">
+    <div class="head">
+      <h2>Seis módulos nuevos</h2>
+      <p>Cada pestaña es una pantalla real del sistema.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Módulos nuevos">
+      <button class="tab" type="button" role="tab" aria-selected="true" aria-controls="p1" id="t1">Alertas</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p2" id="t2">Cobertura</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p3" id="t3">Riesgo</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p4" id="t4">SECOP II</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p5" id="t5">Siniestros</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p6" id="t6">Auditoría</button>
+    </div>
+    <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
+      <div><h3>Alertas de vencimiento</h3><p>El sistema revisa las pólizas cada día y avisa en los umbrales de días que se configuren.</p></div>
+      <figure class="shot"><img src="img/15_alertas.png" width="1440" height="900" alt="Pantalla de alertas"></figure>
+    </div>
+    <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+      <div><h3>Cobertura por proyecto</h3><p>Muestra qué proyectos de SIEXUD tienen póliza vigente y cuáles quedaron sin respaldo.</p></div>
+      <figure class="shot"><img src="img/09_cobertura.png" width="1440" height="900" alt="Pantalla de cobertura"></figure>
+    </div>
+    <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+      <div><h3>Riesgo y expediente</h3><p>Ordena los proyectos por riesgo y reúne en un expediente todo lo de cada uno.</p></div>
+      <figure class="shot"><img src="img/10_riesgo.png" width="1440" height="900" alt="Pantalla de riesgo"></figure>
+    </div>
+    <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
+      <div><h3>SECOP II con mapa</h3><p>Cruza los contratos públicos con las pólizas y los pinta por departamento.</p></div>
+      <figure class="shot"><img src="img/11_secop.png" width="1440" height="900" alt="Pantalla de SECOP II con mapa de Colombia"></figure>
+    </div>
+    <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5" hidden>
+      <div><h3>Siniestros</h3><p>Registra cada reclamación a la aseguradora y su estado.</p></div>
+      <figure class="shot"><img src="img/08_siniestros.png" width="1440" height="900" alt="Pantalla de siniestros"></figure>
+    </div>
+    <div class="panel" role="tabpanel" id="p6" aria-labelledby="t6" hidden>
+      <div><h3>Auditoría</h3><p>Guarda quién creó, cambió o consultó cada registro, y cuándo.</p></div>
+      <figure class="shot"><img src="img/16_auditoria.png" width="1440" height="900" alt="Pantalla de auditoría"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="graphite" id="ia">
+  <div class="container">
+    <div class="head">
+      <h2>Inteligencia artificial sin costo</h2>
+      <p>Gemini responde primero; si no hay internet, Ollama responde desde el mismo equipo.</p>
+    </div>
+    <div class="duo">
+      <figure class="shot">
+        <img src="img/12_asistente.png" width="1440" height="900" alt="Asistente respondiendo una pregunta sobre pólizas">
+        <figcaption>El asistente responde en español y solo consulta, nunca modifica.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/19_lectura_pdf.png" width="1440" height="900" alt="Formulario llenado desde un PDF de póliza">
+        <figcaption>Sube el PDF de la póliza y el formulario se llena solo.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="calidad">
+  <div class="container">
+    <div class="head">
+      <h2>Probado, no solo hecho</h2>
+      <p>Cifras tomadas del repositorio y de la minuta del proyecto.</p>
+    </div>
+    <div class="figures">
+      <div><strong>110</strong><span>pruebas automáticas, todas pasan</span></div>
+      <div><strong>30 de 31</strong><span>errores encontrados y corregidos</span></div>
+      <div><strong>13</strong><span>migraciones de base de datos</span></div>
+      <div><strong>2</strong><span>proveedores de IA gratuitos en cadena</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="abrir">
+  <div class="container">
+    <div>
+      <h2>Verlo funcionando</h2>
+      <p>Doble clic en el ícono del escritorio. Enciende Docker, levanta todo y abre el navegador.</p>
+    </div>
+    <div>
+      <div class="actions">
+        <a class="key key--primary" href="http://localhost:8081">Abrir el sistema</a>
+        <a class="key" href="file:///C:/Users/jeanc/OneDrive/Escritorio/IDEXUD%20-%20Iniciar.lnk">Ícono Iniciar</a>
+        <a class="key" href="file:///C:/Users/jeanc/OneDrive/Escritorio/IDEXUD%20-%20Demo.lnk">Ícono Demo</a>
+      </div>
+      <p class="cmd">Escritorio\IDEXUD - Iniciar</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <p>IDEXUD, sistema de pólizas del Instituto de Extensión. Jean Carlo Rincón, práctica empresarial II, diciembre de 2026. Capturas tomadas del sistema en modo demostración, con datos ficticios.</p>
+  </div>
+</footer>
+
+<script>
+document.documentElement.classList.add('js');
+const tabs = [...document.querySelectorAll('.tab')];
+function pick(t, focus) {
+  tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+  if (focus) t.focus();
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => pick(t));
+  t.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); pick(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true); }
+  });
+});
+pick(tabs[0]);
+const secs = [...document.querySelectorAll('main > section')];
+document.addEventListener('keydown', e => {
+  if (e.target.closest('.tabs') || e.altKey || e.ctrlKey || e.metaKey) return;
+  const fwd = ['ArrowRight', 'PageDown', ' '].includes(e.key), back = ['ArrowLeft', 'PageUp'].includes(e.key);
+  if (!fwd && !back) return;
+  e.preventDefault();
+  const y = window.scrollY + 80;
+  let i = secs.findIndex(s => s.offsetTop > y);
+  if (i === -1) i = secs.length;
+  const cur = i - 1;
+  const next = fwd ? Math.min(cur + 1, secs.length - 1) : Math.max(cur - 1, 0);
+  secs[next].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+</script>
+</body>
+</html>
