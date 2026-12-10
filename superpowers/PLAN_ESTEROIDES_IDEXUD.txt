@@ -8,7 +8,7 @@
   Stack .........: FastAPI + SQLAlchemy async + Alembic + PostgreSQL 16
                    React 18 + Vite 5 + Tailwind + Keycloak (frontend)
   Fecha apertura : 2026-12-09
-  Última actualiz: 2026-12-10 (sesión 4)
+  Última actualiz: 2026-12-10 (sesión 4, cierre)
 
   CÓMO SE USA ESTA MINUTA
   -----------------------
@@ -1382,3 +1382,24 @@
   nombre correcto del entregable.
 
   Al preparar los entregables se encontraron y corrigieron E-30 y E-31.
+
+
+===============================================================================
+ 12. PUNTO DE PARADA (2026-12-10, fin de la sesión 4)
+===============================================================================
+  Dónde quedamos:
+  - Código: 110 pruebas en verde; último commit a903f75 en feat/esteroides
+    (solo local, sin push). Gemini (clave nueva) probado y funcionando.
+  - Entregables listos en entregables/ (sección 11). Falta que el usuario
+    revise la portada (tutor, "Pre-informe").
+  - El sistema quedó abierto en MODO DEMO; usar "IDEXUD - Iniciar" para
+    volver a los datos reales.
+
+  Lo que falta (en este orden):
+  1. git push -u origin feat/esteroides y abrir pull request hacia main.
+  2. ESLint: instalar con Docker apagado, quitar "--ext js,jsx" del script
+     lint, corregir lo que salga y agregar el paso al CI (detalle en 10.2).
+  3. Sincronizar SIEXUD y comprobar la reparación de texto (E-26).
+  4. Probar la lectura con IA con una póliza real escaneada.
+  5. Keycloak real (opcional) y reportar E-26 al equipo de la API.
+  6. Ensayar la demostración con el guion (entregables/Guion_...).
