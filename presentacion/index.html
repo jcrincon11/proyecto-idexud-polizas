@@ -15,7 +15,6 @@
 <header class="nav">
   <div class="container">
     <a class="wordmark" href="#inicio" aria-label="IDEXUD, inicio">IDEXUD</a>
-    <span class="nav-hint">Avanza con <kbd>→</kbd> o <kbd>Espacio</kbd></span>
     <a class="key key--primary key--sm" href="http://localhost:8081">Abrir el sistema</a>
   </div>
 </header>
@@ -82,6 +81,26 @@
   </div>
 </section>
 
+<section id="arquitectura" class="tight-top">
+  <div class="container">
+    <div class="head">
+      <h2>Arquitectura en capas</h2>
+      <p>API asíncrona de extremo a extremo, desplegada con Docker Compose.</p>
+    </div>
+    <table class="stack">
+      <thead><tr><th scope="col">Capa</th><th scope="col">Tecnología</th><th scope="col">Decisión</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">API</th><td><code>FastAPI 0.136</code>, <code>Pydantic 2</code></td><td>Endpoints, servicios y modelos separados; 20 routers</td></tr>
+        <tr><th scope="row">Datos</th><td><code>SQLAlchemy 2</code> async, <code>asyncpg</code>, PostgreSQL 16</td><td>13 migraciones Alembic en cadena; el esquema real coincide con ellas</td></tr>
+        <tr><th scope="row">Tareas</th><td><code>APScheduler 3.11</code></td><td>Ciclo diario de alertas dentro del <code>lifespan</code> de la API</td></tr>
+        <tr><th scope="row">Interfaz</th><td>React 18, Vite 5, Tailwind 3</td><td>Paginación y orden en el servidor; servida por nginx</td></tr>
+        <tr><th scope="row">Despliegue</th><td>Docker Compose</td><td>postgres, api, web, backup diario y pgAdmin bajo perfil</td></tr>
+        <tr><th scope="row">Calidad</th><td><code>pytest</code>, <code>ruff</code>, GitHub Actions</td><td>ruff, 110 pruebas contra PostgreSQL real y auditoría de dependencias</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <section id="modulos" class="tight-top">
   <div class="container">
     <div class="head">
@@ -97,7 +116,7 @@
       <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p6" id="t6">Auditoría</button>
     </div>
     <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
-      <div><h3>Alertas de vencimiento</h3><p>El sistema revisa las pólizas cada día y avisa en los umbrales de días que se configuren.</p></div>
+      <div><h3>Alertas de vencimiento</h3><p>APScheduler corre <code>ejecutar_ciclo</code> a diario: actualiza estados y crea una alerta por umbral configurable. La restricción <code>uq_alerta_unica</code> impide duplicados.</p></div>
       <figure class="shot"><img src="img/15_alertas.png" width="1440" height="900" alt="Pantalla de alertas"></figure>
     </div>
     <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
@@ -127,7 +146,21 @@
   <div class="container">
     <div class="head">
       <h2>Inteligencia artificial sin costo</h2>
-      <p>Gemini responde primero; si no hay internet, Ollama responde desde el mismo equipo.</p>
+      <p>Pregunta en español, plan validado, consulta de solo lectura.</p>
+    </div>
+    <div class="flow">
+      <pre class="code" aria-label="Fragmento de asistente_service.py"><span class="fname">app/services/asistente_service.py</span>
+respuesta = await prov.generar_json(_instrucciones(hoy), pregunta, ESQUEMA_PLAN)
+plan = validar_plan(respuesta.datos, pregunta)
+resultado = await ejecutar_plan(db, plan, hoy)
+return {"pregunta": pregunta, "plan": plan,
+        "respuesta": redactar(plan, resultado), ...}</pre>
+      <ol class="guards">
+        <li><strong>El modelo no escribe SQL.</strong> Devuelve un plan JSON con <code>enum</code> cerrados y <code>additionalProperties: false</code>.</li>
+        <li><strong>Defensa contra alucinación.</strong> <code>validar_plan</code> descarta todo filtro que la pregunta no menciona.</li>
+        <li><strong>Solo lectura.</strong> <code>ejecutar_plan</code> arma la consulta con SQLAlchemy; cada pregunta queda auditada como <code>CONSULTA_IA</code>.</li>
+        <li><strong>Cadena de proveedores.</strong> <code>IA_PROVEEDORES="gemini,ollama"</code>: si Gemini falla, responde <code>qwen2.5-coder:3b</code> en local.</li>
+      </ol>
     </div>
     <div class="duo">
       <figure class="shot">
@@ -157,22 +190,6 @@
   </div>
 </section>
 
-<section class="band" id="abrir">
-  <div class="container">
-    <div>
-      <h2>Verlo funcionando</h2>
-      <p>Doble clic en el ícono del escritorio. Enciende Docker, levanta todo y abre el navegador.</p>
-    </div>
-    <div>
-      <div class="actions">
-        <a class="key key--primary" href="http://localhost:8081">Abrir el sistema</a>
-        <a class="key" href="file:///C:/Users/jeanc/OneDrive/Escritorio/IDEXUD%20-%20Iniciar.lnk">Ícono Iniciar</a>
-        <a class="key" href="file:///C:/Users/jeanc/OneDrive/Escritorio/IDEXUD%20-%20Demo.lnk">Ícono Demo</a>
-      </div>
-      <p class="cmd">Escritorio\IDEXUD - Iniciar</p>
-    </div>
-  </div>
-</section>
 </main>
 
 <footer>
