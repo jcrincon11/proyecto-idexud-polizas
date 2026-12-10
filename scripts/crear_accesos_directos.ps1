@@ -1,4 +1,4 @@
-# Crea en el escritorio los accesos directos "IDEXUD - Iniciar" y "IDEXUD - Detener".
+# Crea en el escritorio los accesos directos "IDEXUD - Iniciar", "IDEXUD - Demo" y "IDEXUD - Detener".
 # Uso: powershell -ExecutionPolicy Bypass -File scripts\crear_accesos_directos.ps1
 
 $escritorio = [Environment]::GetFolderPath('Desktop')
@@ -8,6 +8,7 @@ $dockerIco = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
 
 $accesos = @(
     @{ Nombre = 'IDEXUD - Iniciar'; Script = 'iniciar_idexud.ps1'; Desc = 'Enciende Docker, base, API y frontend de IDEXUD y abre el navegador' },
+    @{ Nombre = 'IDEXUD - Demo';    Script = 'demo_idexud.ps1';    Desc = 'Copia la base real, carga datos ficticios y abre IDEXUD en modo demostracion' },
     @{ Nombre = 'IDEXUD - Detener'; Script = 'detener_idexud.ps1'; Desc = 'Detiene los contenedores de IDEXUD' }
 )
 

@@ -126,9 +126,16 @@ export function useCartera() {
         await simularRed();
         setCartera(MOCK_CARTERA);
       } else {
-        // La API devuelve { items: [...], total: N } igual que /polizas/
-        const { data } = await carteraApi.listar();
-        setCartera(data.items ?? data);
+        // La API pagina (50 por defecto) y esta página calcula los totales con
+        // todos los registros, así que se piden todas las páginas.
+        const todos = [];
+        for (let pagina = 1; ; pagina++) {
+          const { data } = await carteraApi.listar({ pagina, por_pagina: 100 });
+          const items = data.items ?? [];
+          todos.push(...items);
+          if (items.length < 100 || todos.length >= (data.total ?? 0)) break;
+        }
+        setCartera(todos);
       }
     } catch (err) {
       setError(err.mensajeUsuario ?? 'No se pudieron cargar los registros de cartera.');

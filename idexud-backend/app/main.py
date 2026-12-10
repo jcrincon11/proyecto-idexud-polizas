@@ -111,4 +111,5 @@ async def health_check():
         "version": settings.PROJECT_VERSION,
         "base_de_datos": bd,
         "scheduler": "activo" if sched["activo"] else "inactivo",
+        "modo_demo": settings.MODO_DEMO,
     }

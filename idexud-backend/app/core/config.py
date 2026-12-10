@@ -1,5 +1,6 @@
 from typing import List, Optional
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -77,6 +78,16 @@ class Settings(BaseSettings):
 
     # ── Datos de demostración ────────────────────────────────────────────────
     ENABLE_SEED: bool = False
+    # Modo demo: la API apunta a una COPIA de la base con datos ficticios
+    # (scripts/demo_idexud.ps1). La interfaz muestra un aviso y nunca se
+    # envían correos, aunque MAIL_ENABLED esté activo en el .env.
+    MODO_DEMO: bool = False
+
+    @model_validator(mode="after")
+    def _demo_sin_correos(self) -> "Settings":
+        if self.MODO_DEMO:
+            self.MAIL_ENABLED = False
+        return self
 
     @property
     def is_development(self) -> bool:

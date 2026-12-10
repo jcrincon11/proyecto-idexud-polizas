@@ -8,7 +8,7 @@
   Stack .........: FastAPI + SQLAlchemy async + Alembic + PostgreSQL 16
                    React 18 + Vite 5 + Tailwind + Keycloak (frontend)
   Fecha apertura : 2026-12-09
-  Última actualiz: 2026-12-10 (sesión 3)
+  Última actualiz: 2026-12-10 (sesión 4)
 
   CÓMO SE USA ESTA MINUTA
   -----------------------
@@ -45,11 +45,12 @@
 
   Conteo por severidad:   Crítica: 6 | Alta: 7 | Media: 5 | Baja: 2
   Estado general (2026-12-10): 20 de 20 errores resueltos y verificados.
-                          Revisión en navegador: 7 errores nuevos (E-21 a
-                          E-27); 5 resueltos, 2 esperan una decisión.
+                          Revisión en navegador: 8 errores nuevos (E-21 a
+                          E-28); 7 resueltos, E-26 depende de la API de
+                          proyectos. N-15 (modo demo) agregado.
                           13 de 14 funcionalidades nuevas resueltas (N-14 en
                           curso); 7 de 9 sugerencias hechas (faltan X-04, X-09).
-                          76 pruebas automáticas en verde y CI configurado.
+                          84 pruebas automáticas en verde y CI configurado.
 
 
 ===============================================================================
@@ -481,19 +482,40 @@
 -------------------------------------------------------------------------------
  E-25  CARTERA EN $0 EN INICIO Y TABLERO, PERO $370.944 EN CARTERA
 -------------------------------------------------------------------------------
-   Severidad: MEDIA | Módulo: Cartera / Datos | Estado: PENDIENTE (decisión)
+   Severidad: MEDIA | Módulo: Cartera / Datos | Estado: RESUELTO
    Evidencia: El backend (resumen de cartera, tablero, informe PDF, alertas)
-              suma valor_prima, que está vacío en las 38 pólizas. La página
-              Cartera suma valor_asegurado y lo rotula "Valor Prima (COP)".
-   Causa:     Al importar las pólizas, el valor quedó en valor_asegurado. Los
-              montos ($90.731, $2,4 M) y las notas (CDP, OP, fecha de pago)
-              parecen ser la prima pagada, no el valor asegurado.
-   Impacto:   Los totales de cartera no coinciden entre pantallas; "Valor
-              asegurado vigente" del Tablero ($700.197) probablemente está
-              subestimado.
-   Solución:  Depende de qué es ese valor (ver sección 9, preguntas). Si es
-              la prima: migración que lo copie a valor_prima.
-   Resultado: Sin cambios hasta confirmarlo.
+              suma valor_prima, que estaba vacío en las 38 pólizas. La página
+              Cartera sumaba valor_asegurado y lo rotulaba "Valor Prima".
+   Causa:     seed_datos_reales.py guardaba la columna "valor" del reporte
+              (la prima pagada) en valor_asegurado y nunca llenaba
+              valor_prima. El equipo confirmó el 2026-12-10 que ese valor
+              es la prima.
+   Solución:  - Migración d4e5f6a7b8c9: copia el valor a valor_prima en las
+                pólizas sin prima (salvo las 9 de $1, que es el marcador de
+                "sin valor"). Respaldo previo:
+                idexud-backend/backups/idexud_pre_E25_20261210.dump.
+              - CarteraResponse.valor_poliza usa valor_prima, igual que el
+                resumen.
+              - seed_datos_reales.py guarda la prima en valor_prima.
+              - valor_asegurado no se tocó: es obligatorio y el valor real no
+                se conoce. Hay que cargarlo a mano o con N-07.
+   Resultado: tests/test_cartera_valores.py (2 pruebas: la lista muestra la
+              prima, y la lista y el resumen suman lo mismo); fallaban antes
+              y pasan después. En la base real: 29 pólizas con prima, y la
+              lista y el resumen dan el mismo pendiente ($370.944).
+
+-------------------------------------------------------------------------------
+ E-28  LA PÁGINA CARTERA SOLO CARGABA 50 REGISTROS
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Cartera / Frontend | Estado: RESUELTO
+   Evidencia: useCartera.js llamaba GET /cartera/ sin parámetros (50 por
+              defecto) y calculaba los totales en el navegador con lo que
+              llegaba. Con 38 pólizas no se notaba; con más de 50, los totales
+              y la lista quedaban incompletos. Mismo tipo de error que E-21.
+   Solución:  El hook pide todas las páginas (de 100 en 100).
+   Resultado: Verificado con la base demo (61 pólizas): Inicio y Cartera
+              suman lo mismo. Se revisaron Alertas, Auditoría y Siniestros:
+              esas sí tienen controles de página.
 
 -------------------------------------------------------------------------------
  E-26  TEXTO DAÑADO EN NOMBRES DE PROYECTOS SIEXUD
@@ -505,9 +527,12 @@
    Causa:     No es del sistema: la lectura de la API decodifica bien (lo
               prueban los 1.147 correctos). "ï¿½" es un carácter ya perdido
               en la base de OFEX/SIEXUD; no se puede recuperar.
-   Solución:  Reportarlo a los administradores de SIEXUD. Los 5 con doble
+   Solución:  Reportarlo a quien administra la API de proyectos del IDEXUD
+              (la que consume integracion_siexud.py; según el equipo, ahí
+              está la base de todos los proyectos). Los 5 con doble
               codificación se pueden reparar al sincronizar.
-   Resultado: Sin cambios.
+   Resultado: Sin cambios en el sistema; queda como reporte para el equipo
+              de la API.
 
 -------------------------------------------------------------------------------
  E-27  DETALLES DE PRESENTACIÓN
@@ -743,6 +768,49 @@
               guardados y acciones masivas.
 
 
+-------------------------------------------------------------------------------
+ N-15  MODO DEMOSTRACIÓN CON DATOS FICTICIOS     P2 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Por qué:  El equipo pidió datos ficticios para la sustentación. Cargarlos
+             en la base real los mezclaría con pólizas reales: saldrían en el
+             informe mensual a dirección y en las alertas, y luego habría que
+             separarlos a mano.
+   Cómo:     - Acceso directo "IDEXUD - Demo" (scripts/demo_idexud.ps1):
+               copia la base real a idexud_polizas_demo (se rehace en cada
+               uso), conecta la API a esa copia, carga los datos ficticios,
+               genera las alertas y abre el navegador.
+             - "IDEXUD - Iniciar" vuelve a conectar la API a la base real.
+             - docker-compose: la API toma la base de IDEXUD_DB (por defecto
+               la real) y MODO_DEMO de IDEXUD_MODO_DEMO. PostgreSQL y el
+               respaldo diario siguen con la base real.
+             - Backend: MODO_DEMO apaga el correo siempre (los correos quedan
+               como archivos en la bandeja local) y /health lo informa.
+             - Interfaz: etiqueta "MODO DEMO · DATOS FICTICIOS" en la barra
+               superior.
+             - app/demo/cargar.py: 23 pólizas ficticias con fechas calculadas
+               desde hoy (3 críticas, 3 urgentes, 3 próximas, vigentes,
+               vencidas y una renovación), cartera en los 4 estados con
+               órdenes de pago de distinta antigüedad, checklist con avances
+               distintos, 4 siniestros, 2 anexos y 3 pólizas vinculadas a
+               proyectos SIEXUD reales para que el semáforo muestre rojo,
+               amarillo y verde. Aseguradoras, contratistas y corredores son
+               inventados (marcados "(demo)", correos @demo.idexud.test).
+             - Protección: el cargador se niega a correr si la base no
+               termina en "_demo". Todo lo ficticio está marcado (DEMO-) y se
+               puede borrar con python -m app.demo.cargar --borrar.
+   Resultado: tests/test_demo.py (6 pruebas: rechaza bases que no son demo,
+              el modo demo apaga el correo, la carga se puede repetir sin
+              duplicar y el borrado deja intacto lo real). Ejecutado de
+              punta a punta: 23 pólizas, 26 alertas, correos guardados en la
+              bandeja local y ninguno enviado. Revisado en Chrome con 0
+              errores. Al volver con "Iniciar": modo_demo=false, 38 pólizas
+              reales y 0 pólizas DEMO en la base real.
+   Límites:  La carpeta de documentos (volumen uploads) es la misma en
+             los dos modos: lo que se suba durante la demo queda en disco.
+             En el Tablero, "Cartera por recuperar" suma pendientes y
+             abonados; en Inicio, "Cartera pendiente" solo los pendientes.
+
+
 ===============================================================================
  4. SUGERENCIAS EXTRA — "LO QUE HACE QUE DIGAN: ¿QUÉ HIZO ESTE PELADO?"
 ===============================================================================
@@ -888,6 +956,11 @@
               | E-27      | y vencidas, detalles de presentación   |
   2026-12-10  | E-25, E-26| Cartera sin prima y texto dañado de    | Pendiente
               |           | SIEXUD: esperan decisión / origen      |
+  2026-12-10  | E-25      | Prima: migración + cartera unificada   | Hecho
+  2026-12-10  | E-28      | Cartera cargaba solo 50 registros      | Hecho
+  2026-12-10  | E-26      | Se reporta a la API de proyectos       | Pendiente
+  2026-12-10  | N-15      | Modo demostración con datos ficticios  | Hecho
+              |           | en base aparte + acceso directo        |
 
 
 ===============================================================================

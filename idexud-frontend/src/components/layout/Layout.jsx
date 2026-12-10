@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 import { UserRolBadge, useAuth } from '../../context/AuthContext';
-import { polizasApi } from '../../services/api';
+import { polizasApi, API_URL } from '../../services/api';
 import Campanita from './Campanita';
 import BusquedaGlobal from './BusquedaGlobal';
 
@@ -125,7 +125,22 @@ function Sidebar({ collapsed, onToggle, porVencer }) {
   );
 }
 
-function Topbar({ izquierda, pagina, onBuscar }) {
+// /health vive fuera de /api/v1 (nginx lo publica en la raíz).
+const URL_SALUD = API_URL.replace(/\/api\/v1\/?$/, '') + '/health';
+
+function AvisoDemo() {
+  return (
+    <span
+      className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-bold uppercase tracking-wide"
+      title="La aplicación usa una copia de la base con datos ficticios. No se envían correos."
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+      Modo demo · datos ficticios
+    </span>
+  );
+}
+
+function Topbar({ izquierda, pagina, onBuscar, modoDemo }) {
   return (
     <header
       className="fixed top-0 right-0 z-30 h-14 bg-white border-b border-gray-100 flex items-center justify-between gap-4 px-6 transition-all duration-300"
@@ -135,6 +150,7 @@ function Topbar({ izquierda, pagina, onBuscar }) {
         <span className="text-[10px] text-gray-400 uppercase tracking-wider truncate">{pagina?.descripcion}</span>
         <h1 className="text-base font-bold text-gray-800 truncate">{pagina?.label ?? 'IDEXUD'}</h1>
       </div>
+      {modoDemo && <AvisoDemo />}
       <div className="flex items-center gap-3">
         <button
           onClick={onBuscar}
@@ -166,6 +182,14 @@ export default function Layout({ children }) {
       .catch(() => {});
   }, []);
 
+  const [modoDemo, setModoDemo] = useState(false);
+  useEffect(() => {
+    fetch(URL_SALUD)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setModoDemo(Boolean(d?.modo_demo)))
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     const atajo = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -185,7 +209,7 @@ export default function Layout({ children }) {
   return (
     <div className="min-h-screen bg-gray-50">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} porVencer={porVencer} />
-      <Topbar izquierda={ancho} pagina={pagina} onBuscar={() => setBuscando(true)} />
+      <Topbar izquierda={ancho} pagina={pagina} onBuscar={() => setBuscando(true)} modoDemo={modoDemo} />
       <main className="transition-all duration-300 pt-14" style={{ marginLeft: ancho }}>
         <div className="p-6 max-w-screen-xl mx-auto">{children ?? <Outlet />}</div>
       </main>

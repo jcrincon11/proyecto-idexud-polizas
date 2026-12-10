@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, FileText, Pencil, Trash2, AlertTriangle, Loader2, ArrowUpDown, X, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Plus, FileText, Pencil, Trash2, AlertTriangle, Loader2, ArrowUpDown, X, RefreshCw } from 'lucide-react';
 import { usePolizas, usePolizaStats } from '../../hooks/usePolizas';
 import { BadgeEstado, BadgeTipo } from '../../components/ui/Badge';
 import SolicitudModal from '../../components/polizas/SolicitudModal';
@@ -10,6 +10,7 @@ import ExportButton from '../../components/ExportButton';
 import { progresoDeEstado } from '../../utils/progress';
 import { solicitudesApi, polizasApi, siexudApi } from '../../services/api';
 import DashboardHeader from '../../components/layout/DashboardHeader';
+import Pagination from '../../components/ui/Pagination';
 
 function formatCOP(valor) {
   if (valor == null) return '—';
@@ -363,28 +364,9 @@ export default function PolizasList() {
         </div>
 
         {/* Paginación: el servidor entrega 20 por página */}
-        {!loading && !error && paginas > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-gray-100">
-            <p className="text-xs text-ud-gris-claro tabular-nums">
-              Mostrando {(pagina - 1) * porPagina + 1}–{Math.min(pagina * porPagina, total)} de {total}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPagina(pagina - 1)}
-                disabled={pagina <= 1}
-                className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-gray-200 text-sm text-ud-gris hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft size={14} /> Anterior
-              </button>
-              <span className="text-xs text-ud-gris-claro tabular-nums">Página {pagina} de {paginas}</span>
-              <button
-                onClick={() => setPagina(pagina + 1)}
-                disabled={pagina >= paginas}
-                className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-gray-200 text-sm text-ud-gris hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Siguiente <ChevronRight size={14} />
-              </button>
-            </div>
+        {!loading && !error && (
+          <div className="px-5 border-t border-gray-100">
+            <Pagination pagina={pagina} paginas={paginas} total={total} porPagina={porPagina} onChange={setPagina} />
           </div>
         )}
       </div>
