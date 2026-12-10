@@ -261,7 +261,9 @@ export default function DashboardGeneral() {
       .finally(() => setLoadingUrgentes(false));
   }, []);
 
-  const totalActivas   = stats?.resumen_por_estado?.ACTIVA ?? 0;
+  // "activas" = vigentes (vigencia_hasta >= hoy), sea cual sea su estado
+  // (ACTIVA o POR_VENCER). Antes se leía solo el estado ACTIVA y daba 0.
+  const totalActivas   = stats?.activas ?? 0;
   const cartPendiente  = resumen?.gran_total_pendiente ?? 0;
   const criticas       = stats?.alertas?.criticas_7_dias ?? 0;
 
@@ -272,9 +274,12 @@ export default function DashboardGeneral() {
   ];
   const COLORES = ['#f59e0b', '#3b82f6', '#22c55e'];
 
-  const fechaHoy = new Date().toLocaleDateString('es-CO', {
+  // Solo la primera letra en mayúscula ("Jueves, 10 de diciembre de 2026");
+  // la clase CSS capitalize ponía "De Diciembre De".
+  const fechaTexto = new Date().toLocaleDateString('es-CO', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   });
+  const fechaHoy = fechaTexto.charAt(0).toUpperCase() + fechaTexto.slice(1);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -287,7 +292,7 @@ export default function DashboardGeneral() {
         <h1 className="text-2xl font-bold text-gray-800 font-['Lora',serif]">
           Panel de Control
         </h1>
-        <p className="text-sm text-gray-500 mt-0.5 capitalize">{fechaHoy}</p>
+        <p className="text-sm text-gray-500 mt-0.5">{fechaHoy}</p>
       </div>
 
       {/* ── KPI ROW ─────────────────────────────────────────────────── */}

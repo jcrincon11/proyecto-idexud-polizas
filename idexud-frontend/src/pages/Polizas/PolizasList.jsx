@@ -1,6 +1,6 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, FileText, Pencil, Trash2, AlertTriangle, Loader2, ArrowUpDown, X, RefreshCw } from 'lucide-react';
+import { Search, Plus, FileText, Pencil, Trash2, AlertTriangle, Loader2, ArrowUpDown, X, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePolizas, usePolizaStats } from '../../hooks/usePolizas';
 import { BadgeEstado, BadgeTipo } from '../../components/ui/Badge';
 import SolicitudModal from '../../components/polizas/SolicitudModal';
@@ -21,7 +21,6 @@ export default function PolizasList() {
   const [modalPolizaAbierto, setModalPolizaAbierto] = useState(false);
   const [polizaEditar, setPolizaEditar] = useState(null);
   const [busquedaLocal, setBusquedaLocal] = useState('');
-  const [ordenar, setOrdenar] = useState('reciente');
 
   // ── Modal de confirmación de eliminación ──────────────────────────────────
   const [modalEliminarAbierto, setModalEliminarAbierto] = useState(false);
@@ -63,7 +62,8 @@ export default function PolizasList() {
 
   const navigate = useNavigate();
   const { usuario } = useAuth();
-  const { polizas, loading, error, filtros, setFiltros, refetch } = usePolizas();
+  const { polizas, total, paginas, porPagina, pagina, setPagina, loading, error, filtros, setFiltros, refetch } =
+    usePolizas({ ordenar: 'reciente' });
   const { stats: pStats, refetch: refetchStats } = usePolizaStats();
   const esAdmin = usuario?.rol === 'ADMIN';
 
@@ -123,25 +123,9 @@ export default function PolizasList() {
     setErrorEliminar(null);
   };
 
-  // ── Ordenamiento client-side sobre los datos ya cargados ─────────────────
-  const polizasOrdenadas = useMemo(() => {
-    return [...polizas].sort((a, b) => {
-      switch (ordenar) {
-        case 'antigua':
-          return new Date(a.created_at || 0) - new Date(b.created_at || 0);
-        case 'valor':
-          return (Number(b.valor_asegurado) || 0) - (Number(a.valor_asegurado) || 0);
-        case 'progreso': {
-          const pa = progresoDeEstado(a, a.checklist ?? null).porcentaje;
-          const pb = progresoDeEstado(b, b.checklist ?? null).porcentaje;
-          return pb - pa;
-        }
-        case 'reciente':
-        default:
-          return new Date(b.created_at || 0) - new Date(a.created_at || 0);
-      }
-    });
-  }, [polizas, ordenar]);
+  // El orden lo aplica el servidor sobre todas las pólizas (antes se ordenaban
+  // solo las 20 filas de la página actual).
+  const polizasOrdenadas = polizas;
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -209,7 +193,7 @@ export default function PolizasList() {
               value={busquedaLocal}
               onChange={(e) => aplicarBusqueda(e.target.value)}
               placeholder="N.º póliza o entidad…"
-              className="ud-input pl-8 pr-7 h-8 text-sm w-full"
+              className="ud-input pl-8 pr-7 h-8 py-1 text-sm w-full"
             />
             {busquedaLocal && (
               <button
@@ -226,13 +210,14 @@ export default function PolizasList() {
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <ArrowUpDown size={13} className="text-ud-gris-claro flex-shrink-0" />
             <select
-              value={ordenar}
-              onChange={(e) => setOrdenar(e.target.value)}
-              className="ud-input h-8 text-sm cursor-pointer min-w-[190px]"
+              value={filtros.ordenar ?? 'reciente'}
+              onChange={(e) => setFiltros({ ...filtros, ordenar: e.target.value })}
+              className="ud-input h-8 py-1 text-sm cursor-pointer min-w-[190px]"
             >
               <option value="reciente">Más reciente</option>
               <option value="antigua">Más antigua</option>
               <option value="valor">Valor (Mayor a menor)</option>
+              <option value="vencimiento">Vence primero</option>
               <option value="progreso">Progreso (Checklist)</option>
             </select>
           </div>
@@ -240,8 +225,7 @@ export default function PolizasList() {
           {/* Contador de resultados */}
           {!loading && (
             <span className="text-xs text-ud-gris-claro ml-auto tabular-nums">
-              {polizasOrdenadas.length}{' '}
-              {polizasOrdenadas.length === 1 ? 'póliza' : 'pólizas'}
+              {total}{' '}{total === 1 ? 'póliza' : 'pólizas'}
             </span>
           )}
         </div>
@@ -377,6 +361,32 @@ export default function PolizasList() {
             </tbody>
           </table>
         </div>
+
+        {/* Paginación: el servidor entrega 20 por página */}
+        {!loading && !error && paginas > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-gray-100">
+            <p className="text-xs text-ud-gris-claro tabular-nums">
+              Mostrando {(pagina - 1) * porPagina + 1}–{Math.min(pagina * porPagina, total)} de {total}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPagina(pagina - 1)}
+                disabled={pagina <= 1}
+                className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-gray-200 text-sm text-ud-gris hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft size={14} /> Anterior
+              </button>
+              <span className="text-xs text-ud-gris-claro tabular-nums">Página {pagina} de {paginas}</span>
+              <button
+                onClick={() => setPagina(pagina + 1)}
+                disabled={pagina >= paginas}
+                className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-gray-200 text-sm text-ud-gris hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Siguiente <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <SolicitudModal

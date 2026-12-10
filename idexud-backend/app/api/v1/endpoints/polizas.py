@@ -21,7 +21,7 @@ Convenciones:
 """
 
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -114,6 +114,11 @@ async def listar_polizas(
             ),
         ),
     ] = None,
+    # ── Orden (se aplica a todas las pólizas, antes de paginar) ───────────────
+    ordenar: Annotated[
+        Literal["vencimiento", "reciente", "antigua", "valor", "progreso"],
+        Query(description="vencimiento (por defecto), reciente, antigua, valor o progreso."),
+    ] = "vencimiento",
 ) -> PolizaListResponse:
     service = PolizaService(db)
     return await service.listar(
@@ -129,6 +134,7 @@ async def listar_polizas(
         vence_despues_de=vence_despues_de,
         solo_por_vencer_dias=solo_por_vencer_dias,
         busqueda=busqueda,
+        ordenar=ordenar,
     )
 
 

@@ -8,7 +8,7 @@
   Stack .........: FastAPI + SQLAlchemy async + Alembic + PostgreSQL 16
                    React 18 + Vite 5 + Tailwind + Keycloak (frontend)
   Fecha apertura : 2026-12-09
-  Última actualiz: 2026-12-10
+  Última actualiz: 2026-12-10 (sesión 3)
 
   CÓMO SE USA ESTA MINUTA
   -----------------------
@@ -45,9 +45,11 @@
 
   Conteo por severidad:   Crítica: 6 | Alta: 7 | Media: 5 | Baja: 2
   Estado general (2026-12-10): 20 de 20 errores resueltos y verificados.
+                          Revisión en navegador: 7 errores nuevos (E-21 a
+                          E-27); 5 resueltos, 2 esperan una decisión.
                           13 de 14 funcionalidades nuevas resueltas (N-14 en
                           curso); 7 de 9 sugerencias hechas (faltan X-04, X-09).
-                          70 pruebas automáticas en verde y CI configurado.
+                          76 pruebas automáticas en verde y CI configurado.
 
 
 ===============================================================================
@@ -415,6 +417,110 @@
               ENABLE_SEED=true. Verificado: /seed/demo no existe en la tabla
               de rutas por defecto.
 
+-------------------------------------------------------------------------------
+ HALLAZGOS DE LA REVISIÓN EN NAVEGADOR (2026-12-10, ver sección 9)
+-------------------------------------------------------------------------------
+ Estos errores no los detectaban las pruebas ni el build: salieron al abrir
+ la interfaz en Chrome y comparar los números entre pantallas.
+
+-------------------------------------------------------------------------------
+ E-21  EL LISTADO DE PÓLIZAS ESCONDE PÓLIZAS (SIN PAGINACIÓN VISIBLE)
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Pólizas / Frontend | Estado: RESUELTO
+   Evidencia: /polizas mostraba "20 pólizas" con 38 en el sistema y ningún
+              control de página. La API respondía paginas=2.
+   Causa:     N-14 movió la paginación al servidor (20 por página). El hook
+              usePolizas expone pagina, setPagina, paginas y total, pero
+              PolizasList.jsx nunca los usó.
+   Impacto:   18 de 38 pólizas no se podían abrir desde el listado.
+   Solución:  Pie de tabla con "Mostrando 1–20 de 38", Anterior/Siguiente y
+              "Página X de Y". El contador usa el total del servidor.
+   Resultado: Verificado en Chrome: página 1 con 20 filas, página 2 con 18
+              filas distintas ("Mostrando 21–38 de 38").
+
+-------------------------------------------------------------------------------
+ E-22  "ORDENAR" SOLO ORDENABA LA PÁGINA VISIBLE
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Pólizas | Estado: RESUELTO
+   Evidencia: El orden se hacía en el navegador (useMemo + sort) sobre las 20
+              filas cargadas; el servidor siempre ordenaba por vencimiento.
+   Impacto:   "Valor (mayor a menor)" no mostraba las pólizas de mayor valor
+              si estaban en otra página.
+   Solución:  Parámetro ordenar en GET /polizas (vencimiento, reciente,
+              antigua, valor, progreso) aplicado en SQL antes de paginar.
+              "progreso" suma los 10 pasos del checklist. Un valor inválido
+              responde 422. El frontend envía el orden al servidor y se
+              agregó la opción "Vence primero".
+   Resultado: tests/test_listado.py (6 pruebas): fallaban antes del cambio y
+              pasan después. En Chrome, "Valor" muestra en la página 1 las
+              tres mayores de las 38 ($4.922.776, $2.435.215, $2.070.870).
+
+-------------------------------------------------------------------------------
+ E-23  INICIO DECÍA "PÓLIZAS ACTIVAS: 0" CON 10 VIGENTES
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Inicio | Estado: RESUELTO
+   Evidencia: DashboardGeneral.jsx leía stats.resumen_por_estado.ACTIVA. Las
+              10 vigentes tienen estado POR_VENCER, así que ACTIVA no existe
+              en el resumen y daba 0. Pólizas y Tablero sí mostraban 10.
+   Solución:  Usar stats.activas, que la API ya calcula como vigentes
+              (vigencia_hasta >= hoy), igual que las otras pantallas.
+   Resultado: Verificado en Chrome: Inicio muestra 10.
+
+-------------------------------------------------------------------------------
+ E-24  "POR VENCER" DECÍA "VENCIDAS: 0" CON 28 VENCIDAS
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Por vencer | Estado: RESUELTO
+   Evidencia: La página pide a la API solo pólizas entre hace 30 días y
+              dentro de 60 días. Las 28 vencidas vencieron en abril y mayo,
+              fuera de esa ventana, así que el conteo daba 0.
+   Solución:  El número grande es el total real de vencidas (GET
+              /polizas/dashboard/stats) y el subtítulo dice cuántas
+              vencieron en los últimos 30 días.
+   Resultado: Verificado en Chrome: "Vencidas 28 · 0 en los últimos 30 días".
+
+-------------------------------------------------------------------------------
+ E-25  CARTERA EN $0 EN INICIO Y TABLERO, PERO $370.944 EN CARTERA
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Cartera / Datos | Estado: PENDIENTE (decisión)
+   Evidencia: El backend (resumen de cartera, tablero, informe PDF, alertas)
+              suma valor_prima, que está vacío en las 38 pólizas. La página
+              Cartera suma valor_asegurado y lo rotula "Valor Prima (COP)".
+   Causa:     Al importar las pólizas, el valor quedó en valor_asegurado. Los
+              montos ($90.731, $2,4 M) y las notas (CDP, OP, fecha de pago)
+              parecen ser la prima pagada, no el valor asegurado.
+   Impacto:   Los totales de cartera no coinciden entre pantallas; "Valor
+              asegurado vigente" del Tablero ($700.197) probablemente está
+              subestimado.
+   Solución:  Depende de qué es ese valor (ver sección 9, preguntas). Si es
+              la prima: migración que lo copie a valor_prima.
+   Resultado: Sin cambios hasta confirmarlo.
+
+-------------------------------------------------------------------------------
+ E-26  TEXTO DAÑADO EN NOMBRES DE PROYECTOS SIEXUD
+-------------------------------------------------------------------------------
+   Severidad: BAJA | Módulo: Integración SIEXUD | Estado: PENDIENTE (origen)
+   Evidencia: Cobertura muestra "RECUPERACIï¿½N", "NÂº". De 2.096 proyectos,
+              1.147 tienen tildes correctas, 246 traen "ï¿½" y 5 traen doble
+              codificación ("Ã³" en vez de "ó").
+   Causa:     No es del sistema: la lectura de la API decodifica bien (lo
+              prueban los 1.147 correctos). "ï¿½" es un carácter ya perdido
+              en la base de OFEX/SIEXUD; no se puede recuperar.
+   Solución:  Reportarlo a los administradores de SIEXUD. Los 5 con doble
+              codificación se pueden reparar al sincronizar.
+   Resultado: Sin cambios.
+
+-------------------------------------------------------------------------------
+ E-27  DETALLES DE PRESENTACIÓN
+-------------------------------------------------------------------------------
+   Severidad: BAJA | Módulo: Frontend | Estado: RESUELTO
+   Evidencia y solución:
+     - La fecha de Inicio salía "Jueves, 10 De Diciembre De 2026" (clase CSS
+       capitalize). Ahora solo la primera letra va en mayúscula.
+     - El selector "Ordenar" y la búsqueda de /polizas cortaban el texto:
+       .ud-input tiene 20 px de relleno vertical dentro de una altura fija
+       de 32 px. Se puso relleno de 4 px en esos dos campos.
+   Resultado: Verificado en las capturas de Chrome.
+
 
 ===============================================================================
  3. NUEVO EN EL SISTEMA — FUNCIONALIDADES A CONSTRUIR
@@ -631,8 +737,10 @@
              diseño responsive.
    Resultado: Hecho: índices en estado y vigencias, paginación en servidor,
               carga diferida de las 17 rutas (bundle principal de 786 KB a
-              322 KB), componentes de carga/vacío/error comunes. Falta:
-              React Query, filtros guardados y acciones masivas.
+              322 KB), componentes de carga/vacío/error comunes. La
+              paginación ahora tiene controles en /polizas y el orden se
+              aplica en el servidor (E-21, E-22). Falta: React Query, filtros
+              guardados y acciones masivas.
 
 
 ===============================================================================
@@ -772,6 +880,14 @@
               |           | quitar VITE_API_KEY, ignorar uploads/, |
               |           | commit en rama feat/esteroides         |
               |           | (ver sección 8)                        |
+  2026-12-10  | —         | Accesos directos en el escritorio para | Hecho
+              |           | iniciar y detener todo el sistema      |
+  2026-12-10  | —         | Primera revisión de la UI en Chrome:   | Hecho
+              |           | 16 rutas, detalle, Ctrl+K y móvil      |
+  2026-12-10  | E-21..E-24| Paginación, orden en servidor, activas | Hecho
+              | E-27      | y vencidas, detalles de presentación   |
+  2026-12-10  | E-25, E-26| Cartera sin prima y texto dañado de    | Pendiente
+              |           | SIEXUD: esperan decisión / origen      |
 
 
 ===============================================================================
@@ -873,3 +989,94 @@
        mapa dibujado de X-05.
     4. Pulido: ESLint en el CI, realm real de Keycloak, prueba de N-07 con
        clave y pólizas reales. X-09 (bot) al final o descartado.
+
+
+===============================================================================
+ 9. SESIÓN 2026-12-10 (3) — ACCESO DIRECTO Y REVISIÓN EN NAVEGADOR
+===============================================================================
+
+  9.1 Acceso directo en el escritorio
+    Qué: dos íconos en el escritorio, "IDEXUD - Iniciar" e "IDEXUD -
+    Detener", para no tener que arrancar Docker, backend y frontend por
+    separado.
+
+    Archivos (carpeta scripts/ en la raíz del repositorio):
+      - iniciar_idexud.ps1: (1) si Docker Desktop está apagado lo enciende y
+        espera hasta 4 minutos a que responda; (2) ejecuta docker compose up
+        -d --build en idexud-backend (base, API, frontend y backup; si hay
+        cambios en el código los reconstruye); (3) espera a que
+        /health de la API y el frontend respondan 200; (4) abre el
+        navegador. Si algo falla, lo dice y deja la ventana abierta.
+      - detener_idexud.ps1: docker compose --profile herramientas stop
+        (incluye pgAdmin). Los datos quedan en los volúmenes.
+      - crear_accesos_directos.ps1: crea los dos .lnk en el escritorio con
+        el ícono de Docker. Si se borran, se vuelven a crear con:
+        powershell -ExecutionPolicy Bypass -File scripts\crear_accesos_directos.ps1
+
+    Ajustes de configuración:
+      - idexud-backend/.env: WEB_PORT=8081 (el 8080 lo usa otro programa en
+        este PC). El script lee ese valor para saber qué URL abrir.
+      - docker-compose.yml: FRONTEND_URL y CORS_ORIGINS usaban 8080 fijo;
+        ahora usan ${WEB_PORT}. Sin esto, los enlaces del portal del
+        corredor (X-07) apuntaban a un puerto equivocado.
+
+    Problema encontrado y corregido: en Windows PowerShell 5.1, con
+    $ErrorActionPreference = 'Stop', cualquier texto que docker escribe en
+    stderr se vuelve un error aunque el comando funcione, y el script se
+    detenía al primer chequeo. Se quitó ese modo y los fallos se revisan con
+    el código de salida ($LASTEXITCODE).
+
+    Verificación:
+      - Arranque en frío (Docker apagado → navegador abierto): funcionó.
+      - Detener → los contenedores de IDEXUD quedan detenidos.
+      - Arranque en caliente: 35 segundos (incluye 10 de espera final).
+
+    Nota: Docker Desktop también levanta los contenedores voto-* de otro
+    proyecto (tienen reinicio automático). No son de IDEXUD; no se tocaron.
+
+  9.2 Revisión de la interfaz en navegador
+    Cómo: Playwright controlando el Chrome instalado (instalado en una
+    carpeta temporal, no en el proyecto). Se recorrieron las 16 rutas más
+    una inexistente, el detalle de una póliza, la búsqueda Ctrl+K y
+    /polizas en tamaño móvil (390 px). En cada una se registraron errores
+    de consola, excepciones de JavaScript y peticiones a la API con
+    error, y se tomó una captura de pantalla que se revisó a ojo.
+
+    Resultado técnico: 0 errores de consola, 0 excepciones, 0 peticiones
+    fallidas; en móvil no hay desplazamiento horizontal.
+
+    Resultado visual: las pantallas cargan y se ven bien, pero los números
+    no cuadraban entre pantallas. De ahí salieron E-21 a E-27 (sección 2).
+    Cada uno se investigó hasta la causa antes de corregirlo; para E-22 se
+    escribieron primero las pruebas (fallaron) y después el arreglo.
+
+    Verificación después de los arreglos:
+      - pytest: 76 pruebas pasan (70 anteriores + 6 nuevas de listado).
+      - ruff sin errores; build del frontend OK.
+      - Contenedores reconstruidos con el acceso directo y revisión
+        repetida en Chrome: paginación, orden por valor, activas = 10,
+        vencidas = 28 y fecha correcta.
+
+  9.3 Observaciones menores (sin corregir)
+    - /secop muestra los 185 hallazgos en una sola página (16.500 px de
+      alto). Conviene paginarla o mostrar los primeros 20 con "Ver más".
+    - Una ruta inexistente lleva a Inicio sin avisar; podría mostrar una
+      página "No encontrada".
+    - En varias pólizas importadas, el campo Contratista tiene el número del
+      contrato (p. ej. "CONVENIO 352-2025 MINIGUALDAD"). Es un dato mal
+      mapeado en la importación, no un error de pantalla.
+    - 9 pólizas tienen valor $1 (marcador de "sin valor").
+
+  9.4 Preguntas para el equipo (bloquean E-25 y E-26)
+    1. El valor que trae cada póliza importada ($90.731, $2.435.215...),
+       ¿es la prima que pagó la Universidad o el valor asegurado? Si es la
+       prima, se copia a valor_prima con una migración y la cartera queda
+       igual en todas las pantallas.
+    2. ¿Quién administra SIEXUD/OFEX para reportarle los 246 nombres con el
+       carácter dañado?
+
+  Qué sigue
+    1. Resolver E-25 según la respuesta.
+    2. N-14: acciones masivas y filtros guardados.
+    3. Paginar /secop (9.3).
+    4. X-04 (asistente con Claude) y mapa de X-05.

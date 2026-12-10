@@ -196,6 +196,14 @@ export default function PorVencerPage() {
   const [polizas, setPolizas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
+  // Total real de vencidas: la tabla solo trae las vencidas de los últimos 30 días.
+  const [vencidasTotal, setVencidasTotal] = useState(null);
+
+  useEffect(() => {
+    polizasApi.stats()
+      .then(({ data }) => setVencidasTotal(data.vencidas ?? null))
+      .catch(() => setVencidasTotal(null));
+  }, []);
 
   useEffect(() => {
     // Usamos rango de fechas en lugar de solo_por_vencer_dias porque ese filtro
@@ -317,7 +325,7 @@ export default function PorVencerPage() {
               <KpiCard icon={AlertTriangle} label="Críticas (≤ 7 días)"   value={criticas7}      sublabel="Requieren acción inmediata" accent="text-red-600"   bg="bg-red-500"    border="border-red-100" />
               <KpiCard icon={CalendarClock} label="Urgentes (8-15 días)"  value={urgentes15}     sublabel="Gestión prioritaria"        accent="text-amber-600" bg="bg-amber-500"  border="border-amber-100" />
               <KpiCard icon={ShieldCheck}   label="Próximas (16-30 días)" value={proximas30}     sublabel="En seguimiento"             accent="text-blue-600"  bg="bg-blue-600"   border="border-blue-100" />
-              <KpiCard icon={XCircle}       label="Vencidas"              value={totalVencidas}  sublabel="Vigencia expirada"          accent="text-gray-700"  bg="bg-gray-500"   border="border-gray-200" />
+              <KpiCard icon={XCircle}       label="Vencidas"              value={vencidasTotal ?? totalVencidas}  sublabel={`${totalVencidas} en los últimos 30 días`}          accent="text-gray-700"  bg="bg-gray-500"   border="border-gray-200" />
             </>
         }
       </div>
