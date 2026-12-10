@@ -1,19 +1,23 @@
 ###############################################################################
-#  docker-compose.yml — Sistema de Pólizas Idexud / Universidad Distrital
+#  docker-compose.yml — Sistema de Pólizas IDEXUD / Universidad Distrital
 #
 #  Servicios:
-#    postgres  → Motor de base de datos PostgreSQL 16
-#    pgadmin   → Interfaz gráfica para explorar la DB (demos / desarrollo)
-#    api       → Backend FastAPI (descomentarlo cuando el código esté listo)
+#    postgres  → PostgreSQL 16
+#    api       → Backend FastAPI (aplica las migraciones al arrancar)
+#    web       → Frontend compilado, servido por nginx (redirige /api al backend)
+#    backup    → pg_dump diario en ./backups (guarda BACKUP_DIAS días)
+#    pgadmin   → Solo con el perfil "herramientas"
 #
-#  Uso rápido:
-#    cp .env.example .env          # 1. Copiar y ajustar variables
-#    docker compose up -d          # 2. Levantar en segundo plano
-#    docker compose logs -f api    # 3. Ver logs del backend
+#  Uso:
+#    cp .env.example .env                       # 1. Ajustar variables
+#    docker compose up -d --build               # 2. Base + API + frontend
+#    docker compose --profile herramientas up -d pgadmin   # (opcional)
+#    docker compose logs -f api
 #
-#  URLs en desarrollo:
-#    pgAdmin  → http://localhost:5050
-#    API docs → http://localhost:8000/docs   (cuando la api esté activa)
+#  URLs:
+#    Aplicación → http://localhost:8080
+#    API docs   → http://localhost:8000/docs
+#    pgAdmin    → http://localhost:5050
 ###############################################################################
 
 services:
@@ -61,6 +65,7 @@ services:
   # ──────────────────────────────────────────────────────────────────────────
   pgadmin:
     image: dpage/pgadmin4:latest
+    profiles: ["herramientas"]
     container_name: idexud_pgadmin
     restart: unless-stopped
     depends_on:
@@ -82,28 +87,74 @@ services:
       - idexud_network
 
   # ──────────────────────────────────────────────────────────────────────────
-  # FastAPI — Backend (descomentar en Fase de despliegue)
+  # FastAPI — Backend
   # ──────────────────────────────────────────────────────────────────────────
-  # api:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #   container_name: idexud_api
-  #   restart: unless-stopped
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   environment:
-  #     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-  #     SECRET_KEY:   ${SECRET_KEY}
-  #     ENVIRONMENT:  ${ENVIRONMENT:-development}
-  #   volumes:
-  #     - ./app:/code/app              # Hot-reload en desarrollo
-  #     - ./uploads:/code/uploads      # Documentos de pólizas
-  #   ports:
-  #     - "${API_PORT:-8000}:8000"
-  #   networks:
-  #     - idexud_network
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: idexud_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # Dentro de la red de Docker la base se llama "postgres", no localhost
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      UPLOAD_DIR: /code/uploads
+      FRONTEND_URL: ${FRONTEND_URL_DOCKER:-http://localhost:8080}
+      CORS_ORIGINS: '["http://localhost:8080"]'
+    volumes:
+      - uploads_data:/code/uploads     # Documentos de pólizas y bandeja de correo
+    ports:
+      - "${API_PORT:-8000}:8000"
+    networks:
+      - idexud_network
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Frontend — React compilado + nginx
+  # ──────────────────────────────────────────────────────────────────────────
+  web:
+    build:
+      context: ../idexud-frontend
+      args:
+        VITE_API_URL: /api/v1
+        VITE_KEYCLOAK_ENABLED: ${VITE_KEYCLOAK_ENABLED:-false}
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-}
+        VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:-}
+        VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-}
+    container_name: idexud_web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    networks:
+      - idexud_network
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Backup diario de la base (pg_dump) en ./backups
+  # ──────────────────────────────────────────────────────────────────────────
+  backup:
+    image: postgres:16-alpine
+    container_name: idexud_backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_DIAS: ${BACKUP_DIAS:-14}
+    volumes:
+      - ./docker/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    entrypoint: ["sh", "/backup.sh"]
+    networks:
+      - idexud_network
 
 # ──────────────────────────────────────────────────────────────────────────
 # Volúmenes nombrados (gestionados por Docker, sobreviven docker compose down)
@@ -113,6 +164,8 @@ volumes:
     name: idexud_postgres_data
   pgadmin_data:
     name: idexud_pgadmin_data
+  uploads_data:
+    name: idexud_uploads_data
 
 # ──────────────────────────────────────────────────────────────────────────
 # Red interna (los servicios se comunican por nombre, no por IP)

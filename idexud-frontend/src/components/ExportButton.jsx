@@ -1,49 +1,22 @@
 import React, { useState } from "react";
+import { reportesApi } from "../services/api";
 
 // ════════════════════════════════════════════════════════════════════
-// COMPONENTE: ExportButton (Arreglado con export default)
+// ExportButton — descarga el Excel de cartera que genera el backend
+// (openpyxl). Va por el cliente central, así que lleva las credenciales
+// del usuario y respeta VITE_API_URL (E-05 / E-16).
 // ════════════════════════════════════════════════════════════════════
 
-export default function ExportButton({ endpoint = "http://localhost:8000/api/v1/reportes/excel" }) {
+export default function ExportButton() {
   const [estado, setEstado] = useState("idle"); // idle | cargando | exito | error
 
   const descargar = async () => {
     setEstado("cargando");
-
     try {
-      const response = await fetch(endpoint, {
-        method: "GET",
-        headers: {},
-      });
-
-      if (!response.ok) {
-        throw new Error(`Error ${response.status}: ${response.statusText}`);
-      }
-
-      const disposition = response.headers.get("Content-Disposition") || "";
-      const match = disposition.match(/filename="?([^"]+)"?/);
-      const nombreArchivo = match?.[1] || `cartera_polizas_${_hoy()}.xlsx`;
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = nombreArchivo;
-      a.style.display = "none";
-      document.body.appendChild(a);
-      a.click();
-
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-      }, 200);
-
+      await reportesApi.excelCartera();
       setEstado("exito");
       setTimeout(() => setEstado("idle"), 3000);
-
-    } catch (err) {
-      console.error("[ExportButton] Error al descargar:", err);
+    } catch {
       setEstado("error");
       setTimeout(() => setEstado("idle"), 4000);
     }
@@ -152,8 +125,4 @@ export default function ExportButton({ endpoint = "http://localhost:8000/api/v1/
       `}</style>
     </button>
   );
-}
-
-function _hoy() {
-  return new Date().toISOString().split("T")[0].replace(/-/g, "");
 }

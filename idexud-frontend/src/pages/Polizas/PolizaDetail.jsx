@@ -7,6 +7,13 @@ import { BadgeEstado } from "../../components/ui/Badge";
 import { useAuth } from '../../context/AuthContext';
 import { progresoDeEstado } from '../../utils/progress';
 import { polizasApi, anexosApi } from '../../services/api';
+import DocumentosTab from '../../components/polizas/DocumentosTab';
+import HistorialTab from '../../components/polizas/HistorialTab';
+import ProyectoTab from '../../components/polizas/ProyectoTab';
+import EnlaceCorredorModal from '../../components/polizas/EnlaceCorredorModal';
+import { ListaSiniestros } from '../Siniestros/SiniestrosPage';
+import { BotonCarga } from '../../components/ui/Estados';
+import { FileArchive, Send } from 'lucide-react';
 
 const PASOS = [
   { numero: 1, campo: 'paso1_solicitud_recibida', label: 'Solicitud recibida', rol: 'JURIDICA' },
@@ -123,7 +130,11 @@ function CampoEditable({ label, valor, campo, polizaId, placeholder, onGuardado 
 
 const TABS = [
   { key: 'detalles', label: 'Detalles' },
+  { key: 'documentos', label: 'Documentos' },
   { key: 'anexos', label: 'Anexos' },
+  { key: 'proyecto', label: 'Contrato y cobertura' },
+  { key: 'siniestros', label: 'Siniestros' },
+  { key: 'historial', label: 'Historial' },
 ];
 
 const TIPOS_ANEXO = ['Prórroga', 'Adición de dinero', 'Ambas'];
@@ -318,8 +329,21 @@ function AnexosTab({ polizaId, numeroPoliza }) {
 export default function PolizaDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { usuario } = useAuth();
-  const { poliza, loading } = usePolizaDetalle(id);
+  const { usuario, tieneRol } = useAuth();
+  const { poliza, loading, refetch } = usePolizaDetalle(id);
+  const [enlaceModal, setEnlaceModal] = useState(false);
+  const [generandoZip, setGenerandoZip] = useState(false);
+
+  const descargarExpediente = async () => {
+    setGenerandoZip(true);
+    try {
+      await polizasApi.expediente(poliza.id, poliza.numero_poliza);
+    } catch (e) {
+      toast.error(e.mensajeUsuario ?? 'No se pudo generar el expediente.');
+    } finally {
+      setGenerandoZip(false);
+    }
+  };
   const { checklist, guardando, setChecklist, togglePaso } = useChecklist(id);
 
   // Valores locales para los dos campos editables
@@ -362,7 +386,7 @@ export default function PolizaDetail() {
     return rolActual === pasoRol.toUpperCase();
   };
 
-  if (loading) return <div className="p-10 text-center animate-pulse">Cargando expediente...</div>;
+  if (loading && !poliza) return <div className="p-10 text-center animate-pulse">Cargando expediente...</div>;
   if (!poliza) return null;
 
   return (
@@ -378,17 +402,27 @@ export default function PolizaDetail() {
             <p className="text-xs text-gray-400 mt-1">ID Solicitud: {poliza.id}</p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {tieneRol('PMO', 'JURIDICA') && (
+            <button onClick={() => setEnlaceModal(true)} className="btn-secondary !py-2 text-sm">
+              <Send size={15} /> Pedir documento al corredor
+            </button>
+          )}
+          <BotonCarga className="btn-secondary !py-2 text-sm" cargando={generandoZip} onClick={descargarExpediente}>
+            {!generandoZip && <FileArchive size={15} />} Expediente (.zip)
+          </BotonCarga>
         {enlaceActivo && (
           <a href={enlaceActivo} target="_blank" rel="noreferrer" className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl font-bold text-sm hover:bg-blue-700 shadow-md"><ExternalLink size={16} /> Abrir Carpeta</a>
         )}
+        </div>
       </div>
 
-      <div className="flex gap-1 bg-white rounded-2xl shadow-sm border border-gray-100 px-4">
+      <div className="flex gap-1 bg-white rounded-2xl shadow-sm border border-gray-100 px-4 overflow-x-auto">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`px-4 py-3 text-sm font-bold border-b-2 -mb-px transition-colors ${
+            className={`px-4 py-3 text-sm font-bold border-b-2 -mb-px transition-colors whitespace-nowrap ${
               activeTab === tab.key
                 ? 'text-ud-naranja border-ud-naranja'
                 : 'text-gray-500 border-transparent hover:text-gray-700'
@@ -400,6 +434,11 @@ export default function PolizaDetail() {
       </div>
 
       {activeTab === 'anexos' && <AnexosTab polizaId={poliza.id} numeroPoliza={poliza.numero_poliza} />}
+      {activeTab === 'documentos' && <DocumentosTab polizaId={poliza.id} />}
+      {activeTab === 'proyecto' && <ProyectoTab poliza={poliza} onCambio={refetch} />}
+      {activeTab === 'siniestros' && <ListaSiniestros polizaId={poliza.id} />}
+      {activeTab === 'historial' && <HistorialTab polizaId={poliza.id} />}
+      {enlaceModal && <EnlaceCorredorModal poliza={poliza} onCerrar={() => setEnlaceModal(false)} />}
 
       {activeTab === 'detalles' && (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

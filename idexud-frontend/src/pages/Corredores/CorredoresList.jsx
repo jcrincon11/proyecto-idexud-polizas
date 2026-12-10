@@ -170,12 +170,10 @@ function PolizasModal({ corredor, onCerrar }) {
     let activo = true;
     setCargando(true);
     setError(null);
-    console.log("PolizasModal: cargando pólizas del corredor ID", corredor.id);
     polizasApi
       .listar({ corredor_id: corredor.id, por_pagina: 100 })
       .then(({ data }) => {
         if (!activo) return;
-        console.log("PolizasModal: pólizas recibidas →", data.items?.length ?? 0);
         setPolizas(data.items ?? []);
         setCargando(false);
       })
@@ -467,7 +465,6 @@ export default function CorredoresList() {
               key={corredor.id}
               corredor={corredor}
               onVerPolizas={(c) => {
-                console.log("Ver pólizas clickeado, ID Corredor:", c.id);
                 setModalPol(c);
               }}
             />

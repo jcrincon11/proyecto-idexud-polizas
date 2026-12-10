@@ -83,6 +83,7 @@ class PolizaService:
                 selectinload(Poliza.siniestros),
                 selectinload(Poliza.checklist),
                 selectinload(Poliza.alertas),
+                selectinload(Poliza.proyecto_siexud),
             )
         )
 
@@ -161,7 +162,7 @@ class PolizaService:
     async def crear(
         self,
         payload: PolizaCreate,
-        modificado_por: str | None = None,  # TODO: Integrar con servicio de Auth — recibir current_user["email"]
+        modificado_por: str | None = None,
     ) -> PolizaResponseDetalle:
         """
         Crea una nueva póliza y su checklist de expedición vacío.
@@ -203,6 +204,22 @@ class PolizaService:
             alertas_enviadas=0,
             modificado_por=modificado_por,
         )
+        # Vincular automáticamente con el proyecto SIEXUD si la coincidencia es clara
+        if poliza.proyecto_siexud_id is None and poliza.numero_contrato:
+            from app.models.contratista import Contratista
+            from app.services import emparejamiento as emp
+
+            contratista = await self.db.get(Contratista, poliza.contratista_id)
+            candidatos = emp.mejores(
+                poliza.numero_contrato,
+                contratista.nombre_razon_social if contratista else None,
+                poliza.valor_contrato,
+                await emp.cargar_proyectos(self.db),
+                limite=2,
+            )
+            if emp.es_automatico(candidatos):
+                poliza.proyecto_siexud_id = candidatos[0].proyecto_id
+
         self.db.add(poliza)
         await self.db.flush()  # Obtiene el ID sin hacer commit aún
 
@@ -362,7 +379,7 @@ class PolizaService:
         self,
         poliza_id: int,
         payload: PolizaUpdate,
-        modificado_por: str | None = None,  # TODO: Integrar con servicio de Auth — recibir current_user["email"]
+        modificado_por: str | None = None,
     ) -> PolizaResponseDetalle:
         """
         Actualiza solo los campos presentes en el payload (PATCH semántico).
@@ -418,7 +435,7 @@ class PolizaService:
         self,
         poliza_id: int,
         motivo: str,
-        modificado_por: str | None = None,  # TODO: Integrar con servicio de Auth — recibir current_user["email"]
+        modificado_por: str | None = None,
     ) -> PolizaResponse:
         """
         Anula una póliza (eliminación lógica, no borra el registro).

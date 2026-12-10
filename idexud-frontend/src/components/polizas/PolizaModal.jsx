@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import LecturaIA from './LecturaIA';
 import {
   X, FileText, AlertCircle, CheckCircle2,
   Loader2, ChevronDown, RefreshCw,
@@ -135,6 +136,7 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
     setError,
     watch,
     trigger,
+    setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     mode: 'onBlur',
@@ -156,6 +158,31 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
       notas_internas: '',
     },
   });
+
+  // N-07: copia al formulario lo que la IA leyó del PDF (el usuario revisa y guarda)
+  const aplicarLecturaIA = (r) => {
+    const opciones = { shouldDirty: true, shouldValidate: true };
+    const c = r.campos ?? {};
+    const texto = (k) => (c[k]?.valor ?? '').trim();
+    ['numero_poliza', 'numero_contrato', 'vigencia_desde', 'vigencia_hasta'].forEach((k) => {
+      if (texto(k)) setValue(k, texto(k), opciones);
+    });
+    ['valor_asegurado', 'valor_prima', 'valor_contrato'].forEach((k) => {
+      const v = texto(k).replace(/[^0-9]/g, '');
+      if (v) setValue(k, v, opciones);
+    });
+    if (texto('tipo')) setValue('tipo', texto('tipo'), opciones);
+    if (r.sugerencias?.aseguradora_id) setValue('aseguradora_id', String(r.sugerencias.aseguradora_id), opciones);
+    if (r.sugerencias?.contratista_id) setValue('contratista_id', String(r.sugerencias.contratista_id), opciones);
+    const amparos = (r.amparos ?? []).map((a) => `- ${a.nombre}: ${a.valor_asegurado} (${a.vigencia_desde} a ${a.vigencia_hasta})`);
+    const notas = [
+      'Datos leídos del PDF con IA y revisados por el usuario.',
+      texto('objeto') && `Objeto: ${texto('objeto')}`,
+      amparos.length && `Amparos:\n${amparos.join('\n')}`,
+      r.observaciones && `Observaciones IA: ${r.observaciones}`,
+    ].filter(Boolean).join('\n');
+    setValue('notas_internas', notas, opciones);
+  };
 
   const vigenciaDesde = watch('vigencia_desde');
   const vigenciaHasta = watch('vigencia_hasta');
@@ -406,6 +433,7 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
               className="flex-1 overflow-y-auto px-6 py-5 space-y-5 bg-white"
               noValidate
             >
+              {!polizaEnEdicion && <LecturaIA onAplicar={aplicarLecturaIA} />}
 
               {/* Número de póliza */}
               <Campo label="Número de Póliza" required error={errors.numero_poliza?.message}>

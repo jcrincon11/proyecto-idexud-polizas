@@ -24,7 +24,7 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import CurrentUser, get_db
+from app.api.deps import CurrentUser, get_db, require_roles
 from app.models.aseguradora import Aseguradora
 from app.models.corredor import Corredor
 from app.models.poliza import EstadoCartera, Poliza
@@ -244,6 +244,7 @@ async def obtener_cartera(cartera_id: int, db: DbSession) -> CarteraResponse:
     "/{cartera_id}",
     response_model=CarteraResponse,
     summary="Actualizar registro de cartera",
+    dependencies=[require_roles("FINANCIERA")],
     description=(
         "Actualiza el estado de cartera, orden de pago, fecha y enlace de soporte. "
         "Solo se modifican los campos enviados (PATCH semántico)."
@@ -253,7 +254,7 @@ async def actualizar_cartera(
     cartera_id: int,
     payload: CarteraUpdate,
     db: DbSession,
-    current_user: CurrentUser,  # TODO: Integrar con servicio de Auth
+    current_user: CurrentUser,
 ) -> CarteraResponse:
     poliza = (await db.execute(
         select(Poliza)
@@ -298,7 +299,7 @@ async def actualizar_cartera(
     for campo, valor in cambios.items():
         setattr(poliza, campo, valor)
 
-    poliza.modificado_por = current_user["email"]  # TODO: Integrar con servicio de Auth
+    poliza.modificado_por = current_user["email"]
 
     await db.commit()
     await db.refresh(poliza)

@@ -216,17 +216,6 @@ export default function PorVencerPage() {
           // ante ausencia del campo o desfase de timezone
           dias_para_vencer: p.dias_para_vencer ?? calcDiasLocal(p.vigencia_hasta),
         }));
-        console.log('[PorVencer] API →', {
-          total_backend: data.total,
-          items_recibidos: items.length,
-          muestra: items.slice(0, 3).map(p => ({
-            numero: p.numero_poliza,
-            estado: p.estado,
-            vigencia_hasta: p.vigencia_hasta,
-            dias_backend: p.dias_para_vencer,
-            dias_local: calcDiasLocal(p.vigencia_hasta),
-          })),
-        });
         setPolizas(items);
       })
       .catch((err) => {
@@ -248,14 +237,6 @@ export default function PorVencerPage() {
     const resultado = [...polizas]
       .sort((a, b) => (a.dias_para_vencer ?? 0) - (b.dias_para_vencer ?? 0));
 
-    console.log('[PorVencer useMemo] polizas recibidas:', polizas.length,
-      '→ ordenadas:', resultado.length,
-      '| muestra:', resultado.slice(0, 3).map(p => ({
-        numero: p.numero_poliza,
-        vigencia_hasta: p.vigencia_hasta,
-        dias: p.dias_para_vencer,
-        local: calcDiasLocal(p.vigencia_hasta),
-      })));
 
     // Fallback: si el array llegó vacío pero hay datos en polizas, algo va mal con el filtro
     if (resultado.length === 0 && polizas.length > 0) {

@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
 import { useCartera, useCarteraResumen } from "../../hooks/useCartera";
 import CarteraResumenCard, { CarteraResumenSkeleton } from "../../components/cartera/CarteraResumenCard";
 import DashboardHeader from "../../components/layout/DashboardHeader";
@@ -436,7 +435,7 @@ export default function CarteraList() {
           <option value="PAGADO">Pagado</option>
         </select>
 
-        {/* Exportar Excel — usa datosFiltrados para respetar la búsqueda activa */}
+        {/* Exportar CSV — usa datosFiltrados para respetar la búsqueda activa */}
         <button
           className="shrink-0 flex items-center gap-2 px-4 py-2 text-sm font-semibold
                      bg-[#1A1A1A] hover:bg-[#333] text-white rounded-lg transition-colors
@@ -459,16 +458,20 @@ export default function CarteraList() {
               "Enlace Soporte":     p.enlace_soporte_pago ?? "",
             }));
 
-            const ws = XLSX.utils.json_to_sheet(filas);
-            ws["!cols"] = [
-              { wch: 4 }, { wch: 20 }, { wch: 24 }, { wch: 30 }, { wch: 26 },
-              { wch: 22 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 45 },
-            ];
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Cartera IDEXUD");
+            // CSV con BOM y ";" (Excel en español lo abre directo). Reemplaza a la
+            // librería xlsx, que tiene vulnerabilidades publicadas (E-17).
+            const columnas = Object.keys(filas[0]);
+            const celda = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+            const csv = [columnas.map(celda).join(";"),
+              ...filas.map((f) => columnas.map((c) => celda(f[c])).join(";"))].join("\r\n");
             const fecha = new Date().toISOString().split("T")[0];
-            XLSX.writeFile(wb, `cartera-idexud-${fecha}.xlsx`);
-            toast.success("Excel generado", {
+            const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `cartera-idexud-${fecha}.csv`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 500);
+            toast.success("Archivo generado", {
               description: `${filas.length} registros exportados correctamente.`,
             });
           }}
@@ -477,7 +480,7 @@ export default function CarteraList() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          Exportar Excel
+          Exportar CSV
         </button>
       </div>
 

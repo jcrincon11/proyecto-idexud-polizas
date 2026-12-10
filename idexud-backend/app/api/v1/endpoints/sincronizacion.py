@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db
+from app.api.deps import get_db, require_roles
 from app.models.proyecto_siexud import ProyectoSiexud
 from app.services.integracion_siexud import sincronizar_proyectos_siexud
 
@@ -18,6 +18,7 @@ router = APIRouter(tags=["Sincronización SIEXUD"])
 @router.post(
     "/sincronizar",
     summary="Sincronizar proyectos desde SIEXUD",
+    dependencies=[require_roles("PMO")],
     status_code=status.HTTP_200_OK,
 )
 async def sincronizar(db: AsyncSession = Depends(get_db)):

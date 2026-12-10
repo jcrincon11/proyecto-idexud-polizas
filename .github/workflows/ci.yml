@@ -1,0 +1,73 @@
+# Integración continua IDEXUD (N-09)
+# Backend: lint (ruff) + pruebas (pytest contra PostgreSQL real) + auditoría de dependencias.
+# Frontend: build de producción + auditoría de dependencias de runtime.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: idexud-backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: idexud_polizas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # conftest.py usa <base>_test: nunca la base de trabajo
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/idexud_polizas
+      AUTH_MODE: dev
+      AMBIENTE: development
+      SCHEDULER_ENABLED: "false"
+      MAIL_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: idexud-backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check app tests
+      - name: Migraciones al día con los modelos
+        run: |
+          alembic upgrade head
+          alembic check
+      - name: Pruebas
+        run: pytest -q
+      - name: Vulnerabilidades en dependencias
+        run: pip-audit -r requirements.txt
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: idexud-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: idexud-frontend/package-lock.json
+      - run: npm ci
+      - name: Build de producción
+        run: npm run build
+      - name: Vulnerabilidades en dependencias de runtime
+        run: npm audit --omit=dev --audit-level=high

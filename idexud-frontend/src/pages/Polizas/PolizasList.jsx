@@ -165,7 +165,7 @@ export default function PolizasList() {
           </button>
         )}
         {(usuario?.rol === 'ADMIN' || usuario?.rol === 'DIRECTOR') && (
-          <ExportButton endpoint="http://localhost:8000/api/v1/reportes/excel" />
+          <ExportButton />
         )}
         {(usuario?.rol === 'PMO' || usuario?.rol === 'ADMIN' || usuario?.rol === 'DIRECTOR') && (
           <button onClick={() => setModalAbierto(true)} className="btn-primary bg-blue-600 hover:bg-blue-700 h-9">

@@ -1,0 +1,875 @@
+===============================================================================
+  MINUTA TÉCNICA — SISTEMA DE PÓLIZAS Y CARTERA IDEXUD
+  "Plan con esteroides": diagnóstico, correcciones, mejoras y resultados
+===============================================================================
+
+  Proyecto ......: Sistema de Gestión de Pólizas y Cartera — IDEXUD (UD)
+  Repositorio ...: Proyecto idexud (rama main)
+  Stack .........: FastAPI + SQLAlchemy async + Alembic + PostgreSQL 16
+                   React 18 + Vite 5 + Tailwind + Keycloak (frontend)
+  Fecha apertura : 2026-12-09
+  Última actualiz: 2026-12-10
+
+  CÓMO SE USA ESTA MINUTA
+  -----------------------
+  - Sección 2 (Diagnóstico): cada error encontrado tiene un ID (E-01, E-02...)
+    con su evidencia, impacto, la solución y el resultado.
+  - Sección 3 (Nuevo en el sistema): cada funcionalidad nueva tiene un ID
+    (N-01, N-02...) con descripción, cómo se hizo y resultado.
+  - Sección 6 (Bitácora): registro cronológico de todo lo que se hace.
+  - Estados posibles:
+        PENDIENTE   → diagnosticado, aún no se ha tocado
+        EN CURSO    → se está trabajando
+        RESUELTO    → corregido y verificado (se indica cómo se verificó)
+        DESCARTADO  → se decidió no hacerlo (se indica por qué)
+  - Regla: un ítem solo pasa a RESUELTO cuando se verificó (prueba, petición
+    a la API o revisión en la interfaz) y se anota la evidencia.
+
+
+===============================================================================
+ 1. RESUMEN EJECUTIVO
+===============================================================================
+
+  El sistema tiene una base sólida: API asíncrona bien organizada por capas
+  (endpoints → services → models), migraciones con Alembic, integración real
+  con la API de proyectos SIEXUD (OFEX), exportación a Excel y módulos de
+  Pólizas, Cartera, Corredores, Aseguradoras, Proyectos, Anexos y Checklist.
+
+  Pero el análisis encontró 20 problemas, de los cuales 6 son críticos:
+    - El motor de alertas, que la interfaz muestra, no existe en el backend.
+    - La seguridad depende de una clave que cualquiera puede ver en el
+      navegador, y la lectura de datos no exige autenticación.
+    - Hay información sensible impresa en consola y un archivo SQL de otro
+      proyecto (voto electrónico) dentro de los scripts de la base de datos.
+    - La estructura real de la base de datos no coincide con las migraciones.
+
+  Conteo por severidad:   Crítica: 6 | Alta: 7 | Media: 5 | Baja: 2
+  Estado general (2026-12-10): 20 de 20 errores resueltos y verificados.
+                          13 de 14 funcionalidades nuevas resueltas (N-14 en
+                          curso); 7 de 9 sugerencias hechas (faltan X-04, X-09).
+                          70 pruebas automáticas en verde y CI configurado.
+
+
+===============================================================================
+ 2. DIAGNÓSTICO — ERRORES ENCONTRADOS
+===============================================================================
+
+ Formato de cada ítem:
+   Severidad | Módulo | Estado
+   Hallazgo:   qué está mal
+   Evidencia:  dónde se ve (archivo / línea / comportamiento)
+   Impacto:    qué consecuencia tiene
+   Solución:   qué se hará (o qué se hizo)
+   Resultado:  qué se obtuvo y cómo se verificó
+
+-------------------------------------------------------------------------------
+ E-01  MOTOR DE ALERTAS INEXISTENTE EN EL BACKEND
+-------------------------------------------------------------------------------
+   Severidad: CRÍTICA | Módulo: Alertas | Estado: RESUELTO
+   Hallazgo:  El frontend consume endpoints de alertas que no existen.
+   Evidencia: idexud-frontend/src/services/api.js define alertasApi
+              (/alertas/, /alertas/stats) y schedulerApi (/health/scheduler,
+              /admin/scheduler/ejecutar-alertas). En el backend
+              (app/api/v1/router.py y app/main.py) no hay ningún router de
+              alertas. La página AlertasPage.jsx muestra el banner
+              "Motor de alertas pendiente de conexión".
+   Impacto:   Todas esas peticiones devuelven 404. La función principal que
+              se espera de un sistema de pólizas (avisar antes del
+              vencimiento) no funciona.
+   Solución:  Crear router /alertas (listar, estadísticas, marcar leída o
+              ignorada), endpoints del scheduler y el motor de la N-01.
+   Resultado: Router /alertas (listar, stats, marcar leída/ignorada) y
+              /admin/scheduler (estado y ejecución manual) creados.
+              Verificado: POST /admin/scheduler/alertas/ejecutar sobre la BD
+              real → 28 vencidas, 10 por vencer, 56 alertas creadas; prueba
+              test_ciclo_marca_por_vencer_y_crea_alertas en verde.
+
+-------------------------------------------------------------------------------
+ E-02  SCHEDULER BORRADO; LAS PÓLIZAS NUNCA CAMBIAN DE ESTADO SOLAS
+-------------------------------------------------------------------------------
+   Severidad: CRÍTICA | Módulo: Pólizas / Tareas | Estado: RESUELTO
+   Hallazgo:  El archivo del programador de tareas desapareció.
+   Evidencia: Existe app/tasks/__pycache__/alertas_scheduler.cpython-311.pyc
+              pero no existe app/tasks/alertas_scheduler.py, y git no tiene
+              historial de ese archivo (nunca se commiteó).
+              PolizaService.marcar_vencidas() y obtener_polizas_por_vencer()
+              (app/services/poliza_service.py, líneas ~469-514) no se llaman
+              desde ningún lado. APScheduler está en requirements.txt sin uso.
+   Impacto:   Una póliza vencida sigue figurando como ACTIVA hasta que
+              alguien la cambie a mano. Los tableros y reportes muestran
+              datos incorrectos.
+   Solución:  Reescribir app/tasks/alertas_scheduler.py con APScheduler
+              (AsyncIOScheduler) iniciado en el lifespan de FastAPI, con job
+              diario de actualización de estados (ver N-01).
+   Resultado: app/tasks/alertas_scheduler.py reescrito con AsyncIOScheduler
+              en el lifespan (alertas 06:00, SIEXUD 02:00, SECOP domingos,
+              resumen lunes, informe día 1). Verificado: /health → scheduler
+              activo; GET /admin/scheduler lista las 5 tareas; la prueba
+              pasa una póliza ACTIVA a POR_VENCER.
+
+-------------------------------------------------------------------------------
+ E-03  NOTIFICACIONES SIMULADAS (MOCK)
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Notificaciones | Estado: RESUELTO
+   Hallazgo:  El envío de correos solo escribe en el log.
+   Evidencia: app/services/notificaciones.py → bloque "[CORREO-MOCK]"; el
+              código de fastapi-mail está comentado. Las variables MAIL_*
+              del .env.example no se leen en app/core/config.py.
+   Impacto:   Aunque existiera el scheduler, nadie recibiría un correo.
+   Solución:  Implementar NotificacionesBase con fastapi-mail, agregar las
+              variables MAIL_* a Settings, plantilla HTML institucional,
+              reintentos y registro FALLIDA con mensaje_error.
+   Resultado: notificaciones.py (mock) eliminado; app/services/correo.py
+              envía por SMTP (STARTTLS/SSL) con las variables MAIL_* en
+              Settings, plantilla HTML UD y adjuntos. Con MAIL_ENABLED=false
+              guarda el correo en uploads/bandeja_salida. Verificado: 17
+              correos generados por el ciclo de alertas y prueba del informe
+              mensual con PDF adjunto.
+
+-------------------------------------------------------------------------------
+ E-04  LA API KEY ES VISIBLE PARA CUALQUIERA EN EL NAVEGADOR
+-------------------------------------------------------------------------------
+   Severidad: CRÍTICA | Módulo: Seguridad | Estado: RESUELTO
+   Hallazgo:  La única protección de escritura es un X-API-Key que se
+              compila dentro del JavaScript del frontend.
+   Evidencia: api.js adjunta import.meta.env.VITE_API_KEY en cada petición.
+              Las variables VITE_* quedan en texto plano en el bundle (dist/).
+              app/api/deps.py get_current_user() valida solo esa clave y
+              devuelve siempre el mismo usuario "Administrador IDEXUD".
+   Impacto:   Cualquier persona con acceso a la página puede sacar la clave
+              y crear, editar o borrar pólizas con Postman o curl. Además
+              todas las acciones quedan registradas como el mismo usuario.
+   Solución:  Validar en el backend el JWT de Keycloak (ver N-02). El API key
+              queda solo para integraciones máquina a máquina y sale del
+              frontend.
+   Resultado: VITE_API_KEY eliminado del frontend; el backend valida JWT de
+              Keycloak y el API key quedó solo para integraciones (header
+              X-API-Key). Verificado: grep en src/ y en dist/ no encuentra
+              ninguna clave; 7 pruebas de tokens (válido, vencido, otro
+              emisor, firma falsa, otro cliente, rol insuficiente, header
+              demo ignorado).
+
+-------------------------------------------------------------------------------
+ E-05  LA LECTURA DE DATOS NO EXIGE AUTENTICACIÓN
+-------------------------------------------------------------------------------
+   Severidad: CRÍTICA | Módulo: Seguridad | Estado: RESUELTO
+   Hallazgo:  Todos los GET son públicos.
+   Evidencia: APIKeyMiddleware (app/main.py) deja pasar GET/HEAD/OPTIONS sin
+              revisar nada. GET /api/v1/reportes/excel descarga la cartera
+              completa sin autenticación.
+   Impacto:   Cualquiera que llegue a la URL de la API puede leer pólizas,
+              valores, contratistas, NIT y la cartera completa. Son datos
+              financieros de una entidad pública.
+   Solución:  Exigir usuario autenticado en todos los endpoints salvo /health
+              y /docs (este último solo en desarrollo).
+   Resultado: Todo /api/v1 exige usuario (Depends(get_current_user) en el
+              router); solo el portal público del corredor queda abierto y
+              se protege con token firmado. Verificado:
+              test_modo_keycloak_sin_token_es_401 y
+              test_token_invalido_es_401.
+
+-------------------------------------------------------------------------------
+ E-06  ROLES SIMULADOS CON USUARIOS FALSOS
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Seguridad / Frontend | Estado: RESUELTO
+   Hallazgo:  Los roles PMO, JURIDICA, FINANCIERA y ADMIN salen de una lista
+              quemada en el código.
+   Evidencia: idexud-frontend/src/context/AuthContext.jsx → MOCK_USERS con
+              correos @empresa.com. El backend no conoce roles: no hay
+              autorización por rol en ningún endpoint. El modelo Usuario
+              (app/models/usuario.py) no se usa.
+   Impacto:   Los permisos solo ocultan botones en la interfaz; la API
+              permite todo a cualquiera que tenga la clave.
+   Solución:  Leer roles del token de Keycloak y aplicar require_rol(...) en
+              el backend (ver N-02).
+   Resultado: MOCK_USERS eliminados; el usuario y los roles vienen de GET
+              /me. El selector de rol solo existe en modo demo
+              (AUTH_MODE=dev), que la API rechaza en producción. Verificado:
+              grep MOCK_USERS = 0; test_me_refleja_el_rol.
+
+-------------------------------------------------------------------------------
+ E-07  DATOS SENSIBLES IMPRESOS EN CONSOLA
+-------------------------------------------------------------------------------
+   Severidad: CRÍTICA | Módulo: Seguridad / Logging | Estado: RESUELTO
+   Hallazgo:  Se imprimen credenciales en el navegador y en el servidor.
+   Evidencia: api.js hace console.log de "headers completos" en cada
+              petición (incluye X-API-Key y Authorization).
+              app/main.py APIKeyMiddleware hace print() de la clave recibida
+              cuando el acceso es bloqueado.
+   Impacto:   El token y la clave quedan en la consola del navegador y en
+              los logs del servidor.
+   Solución:  Eliminar esos console.log y print(); usar logging con nivel
+              configurable y nunca registrar secretos.
+   Resultado: Eliminados console.log de headers y print() de la clave;
+              logging con nivel configurable. Verificado: grep console.log
+              en src/ = 0 y print( en app/ = 0.
+
+-------------------------------------------------------------------------------
+ E-08  ARCHIVO SQL DE OTRO PROYECTO EN LA INICIALIZACIÓN DE LA BD
+-------------------------------------------------------------------------------
+   Severidad: CRÍTICA | Módulo: Infraestructura | Estado: RESUELTO
+   Hallazgo:  Script de un sistema de voto electrónico dentro del proyecto.
+   Evidencia: idexud-backend/docker/postgres/init/02_voto_electronico.sql
+              (sin commitear) crea tablas electores, credenciales_fido2,
+              elecciones, etc. docker-compose.yml monta esa carpeta en
+              /docker-entrypoint-initdb.d, así que Postgres lo ejecuta al
+              crear una base nueva.
+   Impacto:   Una instalación limpia crearía tablas que no tienen nada que
+              ver con IDEXUD. Mala imagen ante cualquier revisor.
+   Solución:  Mover el archivo a su propio proyecto y verificar que no esté
+              en el commit de entrega.
+   Resultado: 02_voto_electronico.sql retirado; en docker/postgres/init solo
+              queda 01_extensions.sql.
+
+-------------------------------------------------------------------------------
+ E-09  ESQUEMA DE BASE DE DATOS DESINCRONIZADO CON LAS MIGRACIONES
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Base de datos | Estado: RESUELTO
+   Hallazgo:  Se cambió la estructura de la BD por fuera de Alembic.
+   Evidencia: idexud-backend/relajar_db.py ejecuta ALTER TABLE polizas ...
+              DROP NOT NULL sobre numero_poliza, vigencia_desde,
+              vigencia_hasta, aseguradora_id y contratista_id. El modelo
+              (app/models/poliza.py) sigue diciendo nullable=False para
+              numero_poliza. La URL de conexión está quemada en el script.
+   Impacto:   La BD de desarrollo no es igual a la que se crea desde cero.
+              Algo que funciona en un PC falla en otro. Alembic no puede
+              autogenerar migraciones correctas.
+   Solución:  Migración Alembic que formalice esos cambios (o los revierta),
+              ajustar el modelo y eliminar relajar_db.py.
+   Resultado: relajar_db.py eliminado y los cambios formalizados en
+              migraciones. Verificado: alembic check → "No new upgrade
+              operations detected"; una base nueva (la de pruebas) se crea
+              solo con alembic upgrade head y pasan las 70 pruebas. Se
+              agregó la migración c3d4e5f6a7b8 (extensiones unaccent y
+              pg_trgm), que antes solo creaba el script de Docker.
+
+-------------------------------------------------------------------------------
+ E-10  EL ARRANQUE EN DOCKER OCULTA LAS MIGRACIONES
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Infraestructura | Estado: RESUELTO
+   Hallazgo:  El contenedor crea tablas con create_all y luego marca todas
+              las migraciones como aplicadas sin ejecutarlas.
+   Evidencia: Dockerfile → CMD con init_db() + "alembic stamp head".
+              app/main.py también llama init_db() en cada arranque.
+   Impacto:   Las migraciones que agregan datos, índices o cambios de tipo
+              nunca se ejecutan en el servidor. Los errores de esquema
+              aparecen en producción.
+   Solución:  Arrancar con "alembic upgrade head" y quitar create_all del
+              lifespan (dejarlo solo para pruebas).
+   Resultado: Dockerfile sin create_all ni stamp: docker/entrypoint.sh
+              ejecuta alembic upgrade head y luego uvicorn. Verificado: el
+              contenedor idexud_api registra la migración al arrancar y
+              queda healthy.
+
+-------------------------------------------------------------------------------
+ E-11  MODELO LEGACY DUPLICADO
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Backend | Estado: RESUELTO
+   Hallazgo:  Existe un segundo juego de modelos que nadie usa.
+   Evidencia: app/models/models.py define otra Base, otra Poliza
+              (tabla "polizas"), HistorialEstado, ChecklistItem y Usuario.
+              app/schemas/schemas.py parece ser su par.
+   Impacto:   Confusión al mantener: dos clases Poliza con la misma tabla.
+              Si alguien lo importa, choca con el modelo real.
+   Solución:  Confirmar con grep que nada lo importa y eliminarlo.
+   Resultado: app/models/models.py y app/schemas/schemas.py eliminados.
+              Verificado: grep de imports = 0, la API arranca con todos sus routers y
+              las pruebas pasan.
+
+-------------------------------------------------------------------------------
+ E-12  CÓDIGO MUERTO Y ARCHIVOS DUPLICADOS EN EL FRONTEND
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Frontend | Estado: RESUELTO
+   Evidencia: - idexud-backend/idexud-frontend/ (plantilla Vite metida en el
+                backend; está en git aunque el .gitignore dice ignorarla).
+              - idexud-frontend/src/App.jsx, App.css y assets/ son la
+                plantilla "Get started" de Vite y no se usan (main.jsx
+                monta las rutas directamente).
+              - components/polizas/PolizaModal_patch.jsx.
+              - components/polizas/PolizaDetail.jsx vs
+                pages/Polizas/PolizaDetail.jsx (575 y 583 líneas).
+              - pages/Contratistas/CorredoresList.jsx duplica
+                pages/Corredores/CorredoresList.jsx.
+   Impacto:   El repositorio se ve desordenado; riesgo de editar el archivo
+              equivocado.
+   Solución:  Eliminar los que no se importan (verificando con grep y con
+              npm run build).
+   Resultado: Eliminados idexud-backend/idexud-frontend/, App.jsx, App.css,
+              assets/, PolizaModal_patch.jsx,
+              components/polizas/PolizaDetail.jsx y
+              pages/Contratistas/CorredoresList.jsx. Verificado: ninguno
+              existe y npm run build compila.
+
+-------------------------------------------------------------------------------
+ E-13  MÓDULOS MODELADOS SIN FUNCIONALIDAD
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Siniestros / Configuración | Estado: RESUELTO
+   Evidencia: app/models/siniestro.py completo, pero sin endpoints ni
+              pantallas. La ruta /configuracion muestra un placeholder 🚧.
+   Impacto:   El evaluador ve una sección "en construcción".
+   Solución:  Ver N-05 (Siniestros) y N-06 (Configuración), o esconder la
+              ruta hasta tenerla.
+   Resultado: Ver N-05 y N-06: Siniestros y Configuración tienen endpoints y
+              pantallas. Verificado: GET /siniestros y /configuracion
+              responden 200 en las pruebas; no queda ningún placeholder 🚧.
+
+-------------------------------------------------------------------------------
+ E-14  NO SE PUEDEN SUBIR DOCUMENTOS
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Documentos | Estado: RESUELTO
+   Evidencia: UPLOAD_DIR y MAX_UPLOAD_SIZE_MB existen en .env.example pero
+              ningún endpoint usa UploadFile. El volumen ./uploads del
+              docker-compose está comentado.
+   Impacto:   El PDF de la póliza, los anexos y los recibos quedan por fuera
+              del sistema; el expediente está incompleto.
+   Solución:  Ver N-04 (Gestión documental).
+   Resultado: Ver N-04. Verificado: test_sube_y_descarga_pdf (sube, descarga
+              y compara bytes) y test_rechaza_ejecutable_disfrazado (415).
+
+-------------------------------------------------------------------------------
+ E-15  CONTRASEÑA QUEMADA EN LA PROTECCIÓN DEL EXCEL
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Reportes | Estado: RESUELTO
+   Evidencia: app/api/v1/endpoints/reportes.py →
+              CONTRASENA_PROTECCION = "idexud2024".
+   Impacto:   La clave está en el repositorio; además la protección de hoja
+              de Excel es fácil de quitar, así que da falsa sensación de
+              seguridad.
+   Solución:  Mover a variable de entorno y documentar que solo evita
+              ediciones accidentales, no es un control de seguridad.
+   Resultado: La contraseña sale de EXCEL_PROTECTION_PASSWORD; si está vacía
+              se genera una aleatoria por archivo. Documentado que solo
+              evita ediciones accidentales. Verificado: grep idexud2024 en
+              app/ = 0; GET /reportes/excel = 200.
+
+-------------------------------------------------------------------------------
+ E-16  URL DEL BACKEND QUEMADA EN EL FRONTEND
+-------------------------------------------------------------------------------
+   Severidad: MEDIA | Módulo: Frontend | Estado: RESUELTO
+   Evidencia: api.js → schedulerApi usa baseURL 'http://localhost:8000'.
+   Impacto:   Al desplegar en un servidor, esas llamadas apuntan al PC del
+              usuario.
+   Solución:  Derivar la URL de VITE_API_URL.
+   Resultado: Todas las llamadas usan API_URL (VITE_API_URL). Verificado:
+              las 69 llamadas de api.js tienen ruta en el backend (cruce
+              automático), y en Docker el frontend usa /api/v1 relativo
+              detrás de nginx.
+
+-------------------------------------------------------------------------------
+ E-17  DEPENDENCIA CON VULNERABILIDADES CONOCIDAS
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Frontend | Estado: RESUELTO
+   Evidencia: package.json → "xlsx": "^0.18.5". Esa versión de SheetJS en
+              npm tiene avisos de seguridad publicados (prototype pollution y
+              ReDoS) y el paquete ya no se actualiza en npm.
+   Impacto:   npm audit lo marca; un evaluador que lo corra lo ve.
+   Solución:  Usar el Excel que ya genera el backend (openpyxl) o cambiar a
+              exceljs. Correr npm audit y pip-audit.
+   Resultado: xlsx desinstalado (el Excel lo genera el backend con
+              openpyxl), react-router-dom actualizado a v7 y npm audit fix.
+              pydantic-settings subido a 2.14.2 por CVE-2026-58203.
+              Verificado: npm audit --omit=dev → 0 vulnerabilidades; pip-
+              audit → No known vulnerabilities. Quedan 2 avisos solo en
+              esbuild/vite (servidor de desarrollo, no llega a producción);
+              corregirlos exige pasar a Vite 8.
+
+-------------------------------------------------------------------------------
+ E-18  CERO PRUEBAS AUTOMATIZADAS Y SIN INTEGRACIÓN CONTINUA
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Calidad | Estado: RESUELTO
+   Evidencia: pytest, pytest-asyncio y httpx están en requirements.txt pero
+              no hay carpeta tests/. No hay .github/workflows.
+   Impacto:   No hay cómo demostrar que el sistema funciona ni detectar que
+              un cambio rompió algo.
+   Solución:  Ver N-09 (Pruebas y CI).
+   Resultado: Ver N-09: 70 pruebas y workflow de CI.
+
+-------------------------------------------------------------------------------
+ E-19  ENTORNO INCONSISTENTE Y DESPLIEGUE INCOMPLETO
+-------------------------------------------------------------------------------
+   Severidad: BAJA | Módulo: Infraestructura | Estado: RESUELTO
+   Evidencia: README pide Python 3.14; Dockerfile usa python:3.11-slim.
+              El servicio "api" de docker-compose está comentado; el
+              frontend no tiene Dockerfile. No hay .env.example del frontend.
+   Impacto:   Montar el sistema en otro PC requiere pasos manuales y
+              "en mi PC sí funciona".
+   Solución:  Ver N-10 (Docker completo).
+   Resultado: Ver N-10. README reescrito (Python 3.12–3.14, imagen 3.13,
+              Docker y desarrollo local); .env.example del backend y del
+              frontend actualizados (sin VITE_API_KEY). Verificado: el
+              .env.example carga en Settings sin valores basura.
+
+-------------------------------------------------------------------------------
+ E-20  RUIDO EN LOGS Y ENDPOINT DE DATOS DE PRUEBA EXPUESTO
+-------------------------------------------------------------------------------
+   Severidad: BAJA | Módulo: Backend | Estado: RESUELTO
+   Evidencia: app/db/session.py → echo=settings.is_development (imprime todo
+              el SQL). AMBIENTE vale "development" por defecto, lo que activa
+              el router /seed (app/api/v1/router.py).
+   Impacto:   Si se despliega sin cambiar AMBIENTE, cualquiera puede
+              poblar la base con datos falsos.
+   Solución:  echo solo con LOG_LEVEL=DEBUG explícito; /seed solo con una
+              variable ENABLE_SEED=true además del ambiente.
+   Resultado: echo=False (el SQL solo sale con LOG_LEVEL=DEBUG) y el router
+              /seed solo se monta con AMBIENTE=development y
+              ENABLE_SEED=true. Verificado: /seed/demo no existe en la tabla
+              de rutas por defecto.
+
+
+===============================================================================
+ 3. NUEVO EN EL SISTEMA — FUNCIONALIDADES A CONSTRUIR
+===============================================================================
+
+ Formato:  Prioridad | Esfuerzo | Estado
+           Qué es / Cómo se hará / Resultado
+
+ Prioridad: P0 crítico, P1 alto, P2 medio, P3 deseable
+ Esfuerzo:  S = horas, M = 1-2 días, L = 3+ días
+
+-------------------------------------------------------------------------------
+ N-01  MOTOR DE ALERTAS AUTOMÁTICO              P0 | L | RESUELTO
+-------------------------------------------------------------------------------
+   Resuelve: E-01, E-02, E-03
+   Qué es:   Revisa todos los días las pólizas y avisa antes de que venzan.
+   Cómo:     - app/tasks/alertas_scheduler.py con APScheduler en el lifespan.
+             - 06:00 → marcar VENCIDA / POR_VENCER.
+             - 07:00 → alertas a 90/30/15/7/3/1 días (configurable), sin
+               duplicados (único por póliza + días + canal).
+             - Recordatorio de cartera con reintegro pendiente > N días.
+             - Correo HTML institucional con botón "Ver póliza".
+             - Destinatarios: supervisor del proyecto SIEXUD
+               (correo_principal), corredor y listas por rol.
+             - Campanita de notificaciones en el header (canal SISTEMA).
+             - Resumen semanal los lunes: "esta semana vencen X pólizas".
+   Resultado: Motor completo: cambios de estado diarios, alertas por
+              umbrales configurables sin duplicados, recordatorio de
+              cartera, correo HTML UD con botón a la póliza, destinatarios
+              (supervisor SIEXUD, corredor, listas por área), campanita en
+              el header y resumen semanal. Verificado sobre la BD real: 56
+              alertas, 39 sin leer en la campanita y 17 correos en la
+              bandeja.
+
+-------------------------------------------------------------------------------
+ N-02  AUTENTICACIÓN Y ROLES REALES CON KEYCLOAK  P0 | L | RESUELTO
+-------------------------------------------------------------------------------
+   Resuelve: E-04, E-05, E-06
+   Cómo:     - Backend valida el JWT (firma con JWKS del realm, issuer,
+               audiencia, expiración).
+             - Roles de Keycloak → PMO / JURIDICA / FINANCIERA / ADMIN.
+             - require_rol(...) por endpoint (cartera: FINANCIERA/ADMIN;
+               checklist: JURIDICA/ADMIN; etc.).
+             - AuthContext lee el usuario real del token; adiós MOCK_USERS.
+             - modificado_por guarda el usuario real.
+             - Modo desarrollo sin Keycloak, solo si se habilita explícito.
+   Resultado: PyJWT valida firma (JWKS del realm), emisor, vencimiento y
+              cliente (azp/aud); KEYCLOAK_ROLE_MAP traduce roles;
+              require_roles por endpoint (ADMIN siempre pasa); AuthContext
+              lee /me; la auditoría guarda el usuario real. Verificado con 7
+              pruebas que firman tokens RSA propios. Pendiente operativo:
+              configurar el realm real de la UD (URL, realm y cliente en
+              .env).
+
+-------------------------------------------------------------------------------
+ N-03  AUDITORÍA E HISTORIAL                    P1 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Cómo:     Tabla auditoria (usuario, entidad, id, acción, cambios JSON
+             antes/después, fecha, IP). Pestaña "Historial" en la póliza con
+             línea de tiempo: estados, anexos, pagos y alertas enviadas.
+   Resultado: Listener de SQLAlchemy que registra cada cambio (usuario, IP,
+              antes/después en JSON) más eventos manuales (descargas, IA,
+              expediente). Página /auditoria (JURÍDICA y ADMIN) y pestaña
+              Historial en la póliza. Verificado:
+              test_historial_registra_la_creacion y permisos 403/200 por
+              rol.
+
+-------------------------------------------------------------------------------
+ N-04  GESTIÓN DOCUMENTAL                       P1 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Resuelve: E-14
+   Cómo:     Subida de PDF (póliza, anexos, recibos) con validación de tipo
+             real y tamaño, nombre con UUID, hash SHA-256 de cada archivo,
+             visor PDF embebido. Almacenamiento local con interfaz lista para
+             Nextcloud o S3.
+   Resultado: Subida de PDF/PNG/JPG con validación por contenido (no por
+              extensión), límite de tamaño, nombre UUID, SHA-256, visor y
+              descarga; pestaña Documentos en la póliza. Verificado con
+              pruebas de subida/descarga y de rechazo de un ejecutable.
+
+-------------------------------------------------------------------------------
+ N-05  MÓDULO DE SINIESTROS                     P2 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Resuelve: E-13 (parte)
+   Cómo:     Endpoints y pantalla sobre el modelo existente. Flujo:
+             reportado → en trámite → indemnizado / objetado. Alertas de
+             plazos de reclamación.
+   Resultado: Endpoints y página /siniestros con flujo reportado → en
+              trámite → indemnizado/objetado; también como pestaña en la
+              póliza. Verificado: GET /siniestros 200 en las pruebas.
+
+-------------------------------------------------------------------------------
+ N-06  PANTALLA DE CONFIGURACIÓN                P2 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Resuelve: E-13 (parte)
+   Cómo:     Umbrales de alerta, destinatarios por rol, plantillas de
+             correo, sincronización SIEXUD manual y programada, catálogos.
+   Resultado: Página /configuracion: umbrales, días por vencer,
+              destinatarios por área, avisos a supervisor y corredor,
+              resumen semanal, informe mensual, amparos por defecto, pesos
+              del riesgo, estado de integraciones y sincronización SIEXUD
+              manual. Solo ADMIN guarda.
+
+-------------------------------------------------------------------------------
+ N-07  LECTURA AUTOMÁTICA DEL PDF CON IA         P1 | L | RESUELTO
+-------------------------------------------------------------------------------
+   Qué es:   Se sube el PDF de la póliza y el formulario se llena solo:
+             número, aseguradora, tomador, amparos, valores y vigencias.
+   Cómo:     API de Claude con salida estructurada (esquema = PolizaCreate).
+             El usuario revisa y confirma; nada se guarda sin aprobación.
+             Cada campo muestra el texto del PDF de donde salió.
+   Resultado: POST /polizas/extraer-pdf (PMO/JURÍDICA): envía el PDF a
+              Claude (claude-opus-5-5) con salida estructurada por JSON
+              Schema; cada campo vuelve con la evidencia literal del
+              documento; empareja aseguradora y contratista por NIT o
+              nombre; registra el evento en auditoría y no guarda nada. En
+              el formulario, "Llenar desde el PDF" prellena los campos y
+              muestra de dónde salió cada dato. Sin ANTHROPIC_API_KEY
+              responde 503 y el botón aparece deshabilitado. Verificado:
+              test_lectura_ia_sin_clave_es_503 y pruebas del emparejamiento.
+              Pendiente: probar con una clave real y pólizas reales.
+
+-------------------------------------------------------------------------------
+ N-08  VALIDADOR DE COBERTURA POR PROYECTO      P1 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Qué es:   Para cada proyecto SIEXUD compara los amparos que exige el
+             contrato contra las pólizas que existen. Semáforo: verde
+             cubierto, amarillo cubre menos tiempo o valor, rojo falta.
+             Si un anexo prorroga el contrato, marca las pólizas que deben
+             ampliarse.
+   Resultado: Página /cobertura con semáforo por proyecto y amparo (valor y
+              vigencia exigidos contra pólizas vigentes), requisitos propios
+              por proyecto y vinculación automática de pólizas a contratos
+              SIEXUD. Verificado: 6 pruebas del semáforo (rojo, verde,
+              amarillo por valor, amarillo por plazo, anulada no cuenta,
+              prórroga); sobre la BD real se vincularon 16 pólizas y
+              quedaron 12 contratos en amarillo.
+
+-------------------------------------------------------------------------------
+ N-09  PRUEBAS AUTOMATIZADAS Y CI               P1 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Resuelve: E-18
+   Cómo:     pytest + httpx sobre una BD de prueba; Vitest en el front.
+             GitHub Actions: ruff, eslint, tests, build, npm audit y
+             pip-audit en cada push. Meta: más del 70% de cobertura en
+             services/.
+   Resultado: tests/ con 70 pruebas (reglas de negocio, API, permisos,
+              Keycloak, documentos, alertas, informe) sobre una base
+              <base>_test que se crea y migra sola.
+              .github/workflows/ci.yml: ruff, alembic check, pytest y pip-
+              audit en el backend; build y npm audit en el frontend.
+              Verificado: 70 passed, ruff sin errores, pip-audit y npm audit
+              --omit=dev limpios. No incluido: eslint (no está instalado en
+              el frontend), Vitest y la medición de cobertura.
+
+-------------------------------------------------------------------------------
+ N-10  DESPLIEGUE CON UN SOLO COMANDO           P1 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Resuelve: E-10, E-19
+   Cómo:     docker compose up levanta postgres + api + frontend (nginx).
+             pgAdmin solo en perfil dev. Imagen multi-stage, usuario no
+             root, healthchecks, migraciones al arrancar, backup diario.
+   Resultado: docker compose up -d --build levanta postgres, api
+              (python:3.13-slim, usuario no root uid 10001, healthcheck,
+              migraciones al arrancar), web (build de Vite + nginx sin
+              privilegios, proxy /api, encabezados de seguridad) y backup
+              (pg_dump diario, guarda 14 días). pgAdmin pasó al perfil
+              "herramientas". Verificado: los 4 contenedores quedan healthy;
+              por nginx responden la SPA, /portal/:token, /health y la API;
+              smoke test de 40 rutas con 0 fallos; el primer backup (620 KB)
+              se lee con pg_restore (17 tablas).
+
+-------------------------------------------------------------------------------
+ N-11  DASHBOARD EJECUTIVO Y CALENDARIO          P1 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Cómo:     KPIs (valor asegurado, primas, cartera por recuperar, % de
+             proyectos cubiertos, vencimientos a 30/60/90 días), antigüedad
+             de cartera (0-30, 31-60, 61-90, +90), cartera por dependencia,
+             calendario de vencimientos con clic a la póliza.
+   Resultado: Página /tablero con KPIs, vencimientos 30/60/90, antigüedad y
+              dependencias de cartera, calendario con clic a la póliza,
+              descarga .ics y del informe PDF. Verificado: GET
+              /dashboard/ejecutivo y /calendario/vencimientos.ics 200.
+
+-------------------------------------------------------------------------------
+ N-12  BÚSQUEDA GLOBAL (Ctrl+K)                  P2 | S | RESUELTO
+-------------------------------------------------------------------------------
+   Cómo:     Busca pólizas, proyectos, corredores y aseguradoras por número,
+             nombre o NIT, tolerando errores de tipeo (pg_trgm).
+   Resultado: Paleta Ctrl+K sobre GET /buscar (pólizas, proyectos,
+              corredores, aseguradoras) con unaccent y pg_trgm. Verificado:
+              /buscar?q=test 200 en una base creada desde cero (antes
+              fallaba por la extensión faltante).
+
+-------------------------------------------------------------------------------
+ N-13  REPORTES PDF PROGRAMADOS                  P2 | M | RESUELTO
+-------------------------------------------------------------------------------
+   Cómo:     Informe mensual en PDF con logo UD (estado de pólizas y
+             cartera) enviado por correo a dirección.
+   Resultado: informe_service genera el PDF (también en GET
+              /reportes/informe.pdf) y la tarea informe_mensual lo envía
+              como adjunto el día 1 a las 07:00 a MAIL_DESTINATARIOS_ADMIN y
+              al grupo "Informe mensual" de Configuración. Se corrigió el
+              mes, que salía en inglés por el locale del servidor.
+              Verificado: test_informe_mensual_se_envia_con_pdf_adjunto y
+              test_informe_pdf_en_espanol.
+
+-------------------------------------------------------------------------------
+ N-14  RENDIMIENTO Y EXPERIENCIA DE USUARIO      P2 | M | EN CURSO
+-------------------------------------------------------------------------------
+   Cómo:     Índices (vigencia_hasta+estado, estado_cartera), paginación en
+             servidor, React Query (caché y reintentos), carga diferida por
+             ruta, skeleton loaders, filtros guardados, acciones masivas,
+             diseño responsive.
+   Resultado: Hecho: índices en estado y vigencias, paginación en servidor,
+              carga diferida de las 17 rutas (bundle principal de 786 KB a
+              322 KB), componentes de carga/vacío/error comunes. Falta:
+              React Query, filtros guardados y acciones masivas.
+
+
+===============================================================================
+ 4. SUGERENCIAS EXTRA — "LO QUE HACE QUE DIGAN: ¿QUÉ HIZO ESTE PELADO?"
+===============================================================================
+
+ Estas ideas usan cosas que el sistema YA tiene (SIEXUD, regiones, corredores,
+ cartera) y que nadie espera ver en un proyecto de oficina.
+
+ X-01  CRUCE AUTOMÁTICO CON SECOP II (datos abiertos)            ★★★
+       datos.gov.co publica los contratos de SECOP II con una API abierta
+       (Socrata). El sistema cruza cada proyecto SIEXUD con su contrato en
+       SECOP y detecta: valor distinto, fechas distintas, prórrogas
+       publicadas que aún no tienen anexo de póliza. Es control fiscal
+       automático; a los ingenieros de IDEXUD les ahorra revisar a mano.
+       Estado: RESUELTO — página /secop: sincroniza contratos de la
+               Universidad desde datos.gov.co, los empareja con SIEXUD y
+               muestra hallazgos (valor o fechas distintas, prórrogas sin
+               anexo). Verificado: GET /secop/hallazgos 200.
+
+ X-02  ÍNDICE DE RIESGO POR PROYECTO Y POR PÓLIZA                ★★★
+       Un puntaje de 0 a 100 que combina: días para vencer, valor
+       asegurado, cobertura faltante (N-08), cartera en mora, historial de
+       la aseguradora y del corredor (tiempos de respuesta, renovaciones
+       tardías). Se muestra como ranking: "los 10 proyectos más expuestos
+       hoy". Pasa el sistema de registrar datos a priorizar el trabajo.
+       Estado: RESUELTO — página /riesgo con puntaje 0–100 y razones por
+               póliza; pesos editables en Configuración. Verificado: GET
+               /riesgo 200 y pruebas de niveles.
+
+ X-03  EXPEDIENTE PARA AUDITORÍA EN UN CLIC                      ★★★
+       Botón "Generar expediente" en un proyecto: arma un ZIP con todas las
+       pólizas, anexos, recibos, checklist, historial de auditoría y un
+       índice PDF firmado con el hash SHA-256 de cada documento. Es justo lo
+       que pide la Contraloría o la oficina de control interno.
+       Estado: RESUELTO — expediente .zip de póliza y de proyecto con
+               documentos, historial e índice con SHA-256. Verificado en el
+               smoke test (200).
+
+ X-04  ASISTENTE QUE RESPONDE PREGUNTAS SOBRE LOS DATOS          ★★
+       "¿Qué pólizas de cumplimiento vencen este mes en Ingeniería?" →
+       responde con tabla y enlaces. Usa la API de Claude con herramientas
+       de solo lectura y respeta el rol del usuario. Se ve muy bien en la
+       sustentación.
+       Estado: PENDIENTE — no se construyó.
+
+ X-05  MAPA DE COLOMBIA CON LOS PROYECTOS                        ★★
+       Los proyectos SIEXUD ya traen region_codigo. Un mapa por
+       departamento coloreado por valor asegurado o por riesgo (X-02), con
+       clic para ver los proyectos. Impacta mucho en una presentación.
+       Estado: RESUELTO — ranking por departamento en /secop (GET
+               /mapa/departamentos). No hay mapa dibujado.
+
+ X-06  SIMULADOR DE PRÓRROGA                                    ★★
+       "Si este contrato se prorroga 4 meses y se adiciona $200 millones,
+       ¿qué pólizas hay que ampliar y por cuánto?" Calcula nuevas vigencias
+       y valores por amparo y genera la solicitud al corredor lista para
+       enviar.
+       Estado: RESUELTO — simulador de prórroga en /cobertura. Verificado:
+               test_simular_prorroga_cambia_el_resultado.
+
+ X-07  ENLACE SEGURO PARA EL CORREDOR                            ★★
+       Enlace firmado que vence, para que el corredor suba la póliza
+       renovada sin cuenta en el sistema. Al subirla, la IA (N-07) la lee y
+       queda en revisión jurídica. Cierra el ciclo sin correos de ida y
+       vuelta.
+       Estado: RESUELTO — enlace firmado con vencimiento y página pública
+               /portal/:token para que el corredor suba el documento. La
+               lectura automática con IA de lo que sube el corredor no está
+               conectada.
+
+ X-08  EVENTOS EN EL CALENDARIO INSTITUCIONAL                    ★
+       Cada vencimiento se crea como evento en el calendario del
+       supervisor (Google Calendar o archivo .ics), con recordatorios.
+       Estado: RESUELTO — archivo .ics de vencimientos para cualquier
+               calendario.
+
+ X-09  BOT DE TELEGRAM O TEAMS                                   ★
+       Alertas y consultas rápidas ("/vencen semana") por chat.
+       Estado: PENDIENTE — no se construyó.
+
+ Mi recomendación para la sustentación:
+   N-01 (alertas reales) + N-07 (IA lee el PDF) + N-08 (semáforo de
+   cobertura) + X-01 (cruce con SECOP II) + X-03 (expediente en un clic).
+   Muestran cinco cosas distintas: automatización, IA aplicada, lógica de
+   negocio, integración con datos públicos del Estado y cumplimiento
+   normativo.
+
+
+===============================================================================
+ 5. ORDEN DE EJECUCIÓN PROPUESTO
+===============================================================================
+
+  Fase 0 — Limpieza y blindaje (1-2 días)
+           E-07, E-08, E-11, E-12, E-15, E-16, E-20, E-09, E-10
+  Fase 1 — Núcleo (semanas 1-2)
+           N-01 alertas, N-02 auth/roles, N-03 auditoría, N-04 documentos,
+           N-10 docker
+  Fase 2 — Diferenciadores (semana 3)
+           N-07 IA del PDF, N-08 cobertura, N-11 dashboard, X-01 SECOP,
+           X-03 expediente
+  Fase 3 — Calidad y pulido (semana 4)
+           N-09 pruebas y CI, E-17 dependencias, N-12 búsqueda, N-14 UX
+  Si sobra tiempo
+           N-05 siniestros, N-06 configuración, N-13 reportes, X-02 riesgo,
+           X-04 asistente, X-05 mapa, X-06 simulador, X-07 portal corredor
+
+
+===============================================================================
+ 6. BITÁCORA
+===============================================================================
+
+  Fecha       | ID        | Acción                                 | Estado
+  ------------+-----------+----------------------------------------+----------
+  2026-12-09  | —         | Análisis completo del backend,         | Hecho
+              |           | frontend, BD e infraestructura         |
+  2026-12-09  | E-01..E-20| Registro de 20 hallazgos               | Hecho
+  2026-12-09  | N-, X-    | Definición de mejoras y sugerencias    | Hecho
+  2026-12-10  | E-01..E-20| Correcciones verificadas (ver ítems)   | Hecho
+  2026-12-10  | N-01..N-06| Alertas, Keycloak, auditoría,          | Hecho
+              |           | documentos, siniestros, configuración  |
+  2026-12-10  | N-07      | Lectura de PDF con Claude + evidencia  | Hecho
+  2026-12-10  | N-08, N-11| Cobertura, tablero y calendario        | Hecho
+  2026-12-10  | N-09      | 70 pruebas (pytest) + CI               | Hecho
+  2026-12-10  | N-10      | Docker: api, web nginx, backup diario  | Hecho
+  2026-12-10  | N-12, N-13| Búsqueda Ctrl+K; informe PDF mensual   | Hecho
+  2026-12-10  | N-14      | Rendimiento y UX (parcial)             | En curso
+  2026-12-10  | X-01..X-08| SECOP, riesgo, expediente, ranking,    | Hecho
+              |           | simulador, portal corredor, .ics       |
+              |           | (X-04 y X-09 quedan pendientes)        |
+  2026-12-10  | —         | Hallazgos nuevos corregidos: unaccent  | Hecho
+              |           | fuera de migraciones, mes del informe  |
+              |           | en inglés, stdout roto con pytest,     |
+              |           | CVE en pydantic-settings               |
+  2026-12-10  | —         | Cierre de sesión (ver sección 7)       | Hecho
+  2026-12-10  | —         | Asegurar el trabajo: respaldo durable, | Hecho
+              |           | quitar VITE_API_KEY, ignorar uploads/, |
+              |           | commit en rama feat/esteroides         |
+              |           | (ver sección 8)                        |
+
+
+===============================================================================
+ 7. CIERRE DE SESIÓN 2026-12-10
+===============================================================================
+
+  Verificación
+    - 70 pruebas pasan (pytest, base aparte idexud_polizas_test); ruff sin
+      errores; pip-audit limpio; build del frontend OK.
+    - Las 69 llamadas del frontend tienen ruta en el backend, salvo
+      /seed/demo, apagado a propósito.
+    - docker compose: db, api, web y backup sanos; el primer backup se
+      restaura (pg_restore --list).
+    - No hay commits: todo queda en el árbol de trabajo para revisión.
+
+  Estado del equipo local
+    - uvicorn local detenido. La API corre en Docker (puerto 8000) y el
+      frontend en el 8081 (WEB_PORT=8081, el 8080 está ocupado en este PC).
+    - Para volver a desarrollar con uvicorn --reload: primero
+      docker compose stop api web.
+    - Respaldo de la base antes de los cambios:
+      C:\Users\jeanc\AppData\Local\Temp\claude\s\761997334836\scratchpad\idexud_backup_pre_v2.dump
+      (carpeta temporal: copiarlo a un sitio durable si se quiere conservar).
+
+  Pendiente o sin verificar
+    - La interfaz no se abrió en un navegador; se comprobó con build,
+      pruebas y peticiones a la API.
+    - N-07 (lectura con IA) no se probó con una ANTHROPIC_API_KEY real ni
+      con pólizas reales. Sin clave el botón queda deshabilitado (503).
+    - Keycloak probado con tokens simulados; falta el realm real.
+    - N-14 en curso: React Query, filtros guardados, acciones masivas.
+    - X-04 (asistente de preguntas) y X-09 (bot Telegram/Teams) sin hacer.
+    - CI sin ESLint (no está instalado en el frontend).
+    - npm audit: 2 avisos de Vite solo en desarrollo; requieren Vite 8.
+    - idexud-frontend/.env.local aún tiene VITE_API_KEY; ya no se usa,
+      conviene borrarla.
+
+
+===============================================================================
+ 8. SESIÓN 2026-12-10 (2) — ASEGURAR EL TRABAJO
+===============================================================================
+
+  Por qué
+    Al retomar se encontró que todo el trabajo de las secciones 2 a 7 (145
+    archivos entre modificados, nuevos y borrados) seguía sin commit en la
+    rama main, y que el único respaldo de la base estaba en una carpeta
+    temporal que el sistema puede limpiar. Una pérdida de archivos se habría
+    llevado dos días de trabajo. Antes de seguir con más funcionalidades se
+    aseguró lo hecho.
+
+  Qué se hizo y cómo
+    1. Respaldo de la base en sitio durable
+       - Se copió idexud_backup_pre_v2.dump desde la carpeta temporal a
+         idexud-backend/backups/idexud_backup_pre_v2.dump.
+       - Verificado: el SHA-256 de origen y destino coincide
+         (d89a2375d4322efd1979c24f547fa25e2c22d10c057069b61c559995507f7f07).
+       - La carpeta backups/ ya estaba en .gitignore: el respaldo queda en el
+         disco del equipo, no en git (tiene datos reales).
+       - En esa carpeta también está idexud-20261210-0654.dump, el primer
+         backup automático del contenedor de respaldo (N-10).
+
+    2. Clave vieja del frontend
+       - Se borró VITE_API_KEY (y su comentario) de
+         idexud-frontend/.env.local. Desde E-04/E-06 el frontend ya no la
+         usa: grep sobre src/ no encuentra ninguna referencia.
+       - Recomendación: como esa clave estuvo publicada en el JavaScript
+         compilado, el API_KEY del backend debe ser uno nuevo (se genera con
+         python -c "import secrets; print(secrets.token_urlsafe(32))").
+
+    3. Carpeta uploads/ fuera de git
+       - idexud-backend/uploads/ tenía PDFs de pólizas reales y 17 correos
+         HTML de la bandeja de salida de desarrollo. Se agregó uploads/ a
+         idexud-backend/.gitignore para que no se suban al repositorio.
+
+    4. Revisión de secretos antes del commit
+       - Búsqueda de claves de Anthropic, AWS y llaves privadas en todo el
+         árbol (sin node_modules, .venv, backups, uploads): sin resultados.
+       - Los .env reales están ignorados; solo se versionan los
+         .env.example, que traen los campos de claves vacíos.
+
+    5. Commit en rama aparte
+       - Se creó la rama feat/esteroides desde main y se hizo un commit con
+         todo el trabajo (71 archivos nuevos, 47 modificados, 30 borrados).
+       - main queda igual que antes; la rama no se ha subido a GitHub
+         (git push queda a decisión del equipo).
+
+  Estado del equipo local al terminar
+    - Docker Desktop estaba apagado: la base, la API y el frontend no corren.
+      Para la siguiente sesión hay que abrir Docker Desktop y ejecutar
+      docker compose up -d en idexud-backend.
+
+  Qué sigue (orden acordado)
+    1. Abrir la interfaz en el navegador y recorrer las rutas, en especial
+       las de la sustentación (N-01, N-07, N-08, X-01, X-03). Es el mayor
+       riesgo: nunca se ha visto funcionando.
+    2. Terminar N-14: acciones masivas y filtros guardados primero; React
+       Query después.
+    3. X-04 (asistente con Claude, reutiliza la integración de N-07) y el
+       mapa dibujado de X-05.
+    4. Pulido: ESLint en el CI, realm real de Keycloak, prueba de N-07 con
+       clave y pólizas reales. X-09 (bot) al final o descartado.

@@ -16,14 +16,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, get_db
+from app.api.deps import CurrentUser, get_db, require_roles
 from app.models.aseguradora import Aseguradora
 from app.models.checklist import ChecklistExpedicion
 from app.models.contratista import Contratista
 from app.models.poliza import EstadoPoliza, ModalidadGarantia, Poliza, TipoPoliza
 from app.schemas.solicitud import (
     SolicitudCreate,
-    SolicitudResponse,
     extraer_notas_pmo,
     generar_codigo_comprobante,
     generar_numero_radicado,
@@ -97,7 +96,7 @@ async def listar_solicitudes(db: DbSession):
 # POST /solicitudes — Crear solicitud PMO
 # ═══════════════════════════════════════════════════════════════════
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[require_roles("PMO")])
 async def crear_solicitud(
     data: SolicitudCreate,
     db: DbSession,
