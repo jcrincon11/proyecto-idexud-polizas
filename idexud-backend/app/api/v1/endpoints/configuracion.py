@@ -20,7 +20,11 @@ async def yo(usuario: CurrentUser):
         "email": usuario.email, "nombre": usuario.nombre, "rol": usuario.rol,
         "roles": list(usuario.roles), "origen": usuario.origen,
         "funciones": {
-            "ia": bool(settings.ANTHROPIC_API_KEY),
+            # Hay IA si algún proveedor de la cadena puede responder (Ollama no
+            # necesita clave; si no está abierto, la petición lo informa).
+            "ia": any((p == "gemini" and settings.GEMINI_API_KEY) or (p == "claude" and settings.ANTHROPIC_API_KEY)
+                      or p == "ollama" for p in settings.ia_proveedores),
+            "ia_proveedores": settings.ia_proveedores,
             "correo_real": settings.MAIL_ENABLED,
             "auth_mode": settings.AUTH_MODE,
         },

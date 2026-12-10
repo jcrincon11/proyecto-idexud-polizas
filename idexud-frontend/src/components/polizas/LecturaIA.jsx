@@ -70,7 +70,7 @@ export default function LecturaIA({ onAplicar }) {
           <p className="text-xs text-gray-500">
             {funciones.ia
               ? 'La IA lee la póliza y propone los datos con la evidencia del documento.'
-              : 'No disponible: falta configurar ANTHROPIC_API_KEY en el servidor.'}
+              : 'No disponible: configure GEMINI_API_KEY u Ollama en el servidor.'}
           </p>
         </div>
         <button

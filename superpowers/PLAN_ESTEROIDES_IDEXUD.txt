@@ -568,6 +568,34 @@
               siendo un reporte para el equipo de la API.
 
 -------------------------------------------------------------------------------
+ E-30  EL FORMULARIO RECHAZABA NÚMEROS DE PÓLIZA REALES
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Pólizas (formulario) | Estado: RESUELTO
+   Evidencia: Al leer una póliza con IA, el número "21-44-101999888" quedó
+              marcado: "Debe contener al menos una letra". Seguros del Estado
+              numera así (la base real tiene 11-44-101262416, 17-101046285).
+   Causa:     La pantalla exigía una letra; el servidor solo rechaza números
+              hechos únicamente de dígitos. Las dos reglas no coincidían.
+   Solución:  La pantalla usa la misma regla del servidor (rechaza solo
+              "21441019998"). Prueba nueva en test_listado.py.
+   Resultado: Verificado en Chrome: el número leído del PDF queda válido y
+              "Guardar Borrador" se habilita.
+
+-------------------------------------------------------------------------------
+ E-31  EL BOTÓN "SUBIR PDF" SEGUÍA ATADO A LA CLAVE DE CLAUDE
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: IA / Configuración | Estado: RESUELTO
+   Evidencia: Con Gemini configurado, el botón seguía desactivado y
+              Configuración decía "Configure ANTHROPIC_API_KEY".
+   Causa:     /me calculaba funciones.ia solo con ANTHROPIC_API_KEY; al pasar
+              a Gemini/Ollama se cambió la API pero no esa bandera.
+   Solución:  funciones.ia es verdadera si algún proveedor de la cadena puede
+              responder; /me devuelve también ia_proveedores. Textos de
+              Configuración y del botón actualizados. Prueba nueva.
+   Resultado: Verificado en Chrome: "Subir PDF" habilitado, la IA llenó el
+              formulario con los datos de la póliza de ejemplo. 110 pruebas.
+
+-------------------------------------------------------------------------------
  E-27  DETALLES DE PRESENTACIÓN
 -------------------------------------------------------------------------------
    Severidad: BAJA | Módulo: Frontend | Estado: RESUELTO
@@ -1071,6 +1099,7 @@
               |           | a Ollama comprobado                    |
   2026-12-10  | E-26      | Reparar doble codificación al sincronizar| Parcial
   2026-12-10  | X-09      | Bot Telegram/Teams descartado          | Hecho
+  2026-12-10  | E-30/E-31 | Número de póliza y botón Subir PDF     | Hecho
 
 
 ===============================================================================

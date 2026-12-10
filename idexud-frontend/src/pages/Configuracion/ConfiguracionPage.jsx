@@ -212,8 +212,8 @@ export default function ConfiguracionPage() {
                      detalle={funciones.auth_mode === 'keycloak' ? 'Tokens validados contra el realm.' : 'Modo demostración: el rol se elige en la barra superior.'} />
             <Funcion activo={funciones.correo_real} titulo="Envío real de correos (SMTP)"
                      detalle={funciones.correo_real ? 'Las alertas salen por el servidor de correo.' : 'Los correos se guardan en uploads/bandeja_salida para revisión.'} />
-            <Funcion activo={funciones.ia} titulo="Lectura de PDF con IA (Claude)"
-                     detalle={funciones.ia ? 'Disponible en «Nueva póliza → Leer PDF».' : 'Configure ANTHROPIC_API_KEY en el servidor para activarla.'} />
+            <Funcion activo={funciones.ia} titulo="Inteligencia artificial (lectura de PDF y asistente)"
+                     detalle={funciones.ia ? `Proveedores en orden: ${(funciones.ia_proveedores ?? []).join(' → ')}.` : 'Configure GEMINI_API_KEY u Ollama en el servidor para activarla.'} />
           </div>
           <div className="ud-card p-5">
             <h2 className="font-bold text-gray-800">SIEXUD</h2>

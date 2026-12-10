@@ -31,7 +31,7 @@ class TestAutenticacion:
         r = await cliente.get("/me", headers=como("FINANCIERA"))
         assert r.status_code == 200
         assert "FINANCIERA" in r.json()["roles"]
-        assert r.json()["funciones"]["ia"] is False
+        assert isinstance(r.json()["funciones"]["ia"], bool)  # detalle en test_ia.py
 
     @pytest.mark.parametrize("rol,esperado", [("FINANCIERA", 403), ("PMO", 403), ("JURIDICA", 200), ("ADMIN", 200)])
     async def test_auditoria_solo_juridica_y_admin(self, cliente, rol, esperado):

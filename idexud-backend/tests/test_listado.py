@@ -74,3 +74,17 @@ async def test_ordenar_por_progreso_no_falla(cliente, tres_polizas):
 async def test_orden_invalido_es_422(cliente):
     r = await cliente.get("/polizas/", params={"ordenar": "cualquiera"}, headers=como("PMO"))
     assert r.status_code == 422
+
+
+def test_numero_de_poliza_con_guiones_es_valido():
+    """E-30: los números de Seguros del Estado son dígitos con guiones."""
+    import pytest
+    from pydantic import ValidationError
+
+    from app.schemas.poliza import PolizaCreate
+
+    campos = {"tipo": "CUMPLIMIENTO", "vigencia_desde": "2026-11-01", "vigencia_hasta": "2027-05-01",
+              "valor_asegurado": "25000000", "aseguradora_id": 1, "contratista_id": 1}
+    assert PolizaCreate(numero_poliza="21-44-101999888", **campos).numero_poliza == "21-44-101999888"
+    with pytest.raises(ValidationError):
+        PolizaCreate(numero_poliza="21441019998", **campos)

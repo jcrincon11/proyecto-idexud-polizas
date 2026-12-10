@@ -228,3 +228,16 @@ def test_plan_no_acepta_tipo_que_la_pregunta_no_pide():
                         "pólizas de Seguros del Estado")["tipo"] is None
     assert validar_plan(_plan(tipo="RCE"), "las de responsabilidad civil extracontractual")["tipo"] == "RCE"
     assert validar_plan(_plan(tipo="PAGO_SALARIOS"), "garantías de salarios")["tipo"] == "PAGO_SALARIOS"
+
+
+async def test_me_activa_la_lectura_con_gemini_u_ollama(cliente, monkeypatch):
+    """El botón «Leer PDF» depende de funciones.ia: no solo de la clave de Claude."""
+    monkeypatch.setattr(config.settings, "ANTHROPIC_API_KEY", "")
+    monkeypatch.setattr(config.settings, "GEMINI_API_KEY", "clave")
+    monkeypatch.setattr(config.settings, "IA_PROVEEDORES", "gemini")
+    d = (await cliente.get("/me", headers=como("PMO"))).json()
+    assert d["funciones"]["ia"] is True and d["funciones"]["ia_proveedores"] == ["gemini"]
+    monkeypatch.setattr(config.settings, "GEMINI_API_KEY", "")
+    assert (await cliente.get("/me", headers=como("PMO"))).json()["funciones"]["ia"] is False
+    monkeypatch.setattr(config.settings, "IA_PROVEEDORES", "gemini,ollama")
+    assert (await cliente.get("/me", headers=como("PMO"))).json()["funciones"]["ia"] is True

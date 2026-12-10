@@ -441,9 +441,11 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
                   {...register('numero_poliza', {
                     required: 'El número de póliza es obligatorio.',
                     minLength: { value: 3, message: 'Mínimo 3 caracteres.' },
+                    // Igual que el servidor: «21-44-101999888» (Seguros del Estado) es
+                    // válido; solo se rechaza un número hecho únicamente de dígitos.
                     validate: (v) =>
-                      /[a-zA-ZáéíóúÁÉÍÓÚñÑ]/.test(v.trim())
-                        || 'Debe contener al menos una letra (no solo números).',
+                      !/^\d+$/.test(v.trim())
+                        || 'No puede ser solo dígitos: incluya guiones o letras como en la póliza.',
                   })}
                   placeholder="Ej: CU-2024-001234"
                   className={`ud-input ${errors.numero_poliza ? 'border-estado-vencida ring-1 ring-estado-vencida/30' : ''}`}
