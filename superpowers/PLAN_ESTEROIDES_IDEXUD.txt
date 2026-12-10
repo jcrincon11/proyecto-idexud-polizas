@@ -776,7 +776,7 @@
               test_informe_pdf_en_espanol.
 
 -------------------------------------------------------------------------------
- N-14  RENDIMIENTO Y EXPERIENCIA DE USUARIO      P2 | M | EN CURSO
+ N-14  RENDIMIENTO Y EXPERIENCIA DE USUARIO      P2 | M | RESUELTO
 -------------------------------------------------------------------------------
    Cómo:     Índices (vigencia_hasta+estado, estado_cartera), paginación en
              servidor, React Query (caché y reintentos), carga diferida por
@@ -801,8 +801,10 @@
               en Chrome en modo demo: filtros, filtro guardado tras recargar,
               Excel con exactamente las 2 seleccionadas, y 20 seleccionadas
               → 15 solicitudes enviadas + 5 sin corredor listadas.
-              Falta: React Query (cambio interno de caché; no se ve en la
-              interfaz).
+              React Query: DESCARTADO. Es un cambio interno de caché que no
+              se ve en la interfaz y tocaría casi todas las pantallas justo
+              antes de la sustentación. Los hooks actuales ya cancelan
+              peticiones viejas y recargan cuando hace falta.
 
 
 -------------------------------------------------------------------------------
@@ -896,8 +898,17 @@
        Los proyectos SIEXUD ya traen region_codigo. Un mapa por
        departamento coloreado por valor asegurado o por riesgo (X-02), con
        clic para ver los proyectos. Impacta mucho en una presentación.
-       Estado: RESUELTO — ranking por departamento en /secop (GET
-               /mapa/departamentos). No hay mapa dibujado.
+       Estado: RESUELTO — mapa dibujado en /secop (2026-12-10): los 33
+               departamentos coloreados por valor contratado en SECOP II
+               (escala logarítmica, porque Bogotá concentra casi todo), con
+               leyenda y detalle al pasar el mouse (valor, contratos,
+               emparejados con SIEXUD, pólizas activas). Contornos: GeoJSON
+               público de departamentos (gist john-guerra, datos DANE),
+               convertido una vez a trazos SVG simplificados
+               (src/data/departamentosSvg.js, 96 KB; se carga solo con
+               /secop). Sin librerías nuevas. Verificado en Chrome: 33
+               departamentos, 0 errores; solo "No Definido" (8 contratos)
+               queda sin ubicar, porque no tiene departamento.
 
  X-06  SIMULADOR DE PRÓRROGA                                    ★★
        "Si este contrato se prorroga 4 meses y se adiciona $200 millones,
@@ -1002,6 +1013,8 @@
   2026-12-10  | E-29      | Ventanas fuera de pantalla (animación) | Hecho
   2026-12-10  | —         | SECOP paginado, página "no encontrada",| Hecho
               |           | unidad correcta en la paginación       |
+  2026-12-10  | X-05      | Mapa de Colombia dibujado en /secop    | Hecho
+  2026-12-10  | N-14      | React Query descartado; N-14 cerrado   | Hecho
 
 
 ===============================================================================

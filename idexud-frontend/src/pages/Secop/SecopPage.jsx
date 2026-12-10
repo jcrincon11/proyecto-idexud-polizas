@@ -14,6 +14,7 @@ import { RefreshCw, ExternalLink, Landmark, MapPin } from 'lucide-react';
 import DashboardHeader from '../../components/layout/DashboardHeader';
 import { Cargando, ErrorCaja, Vacio, BotonCarga } from '../../components/ui/Estados';
 import Pagination from '../../components/ui/Pagination';
+import MapaColombia from '../../components/secop/MapaColombia';
 import { analiticaApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { haceCuanto, numero, pesosCorto } from '../../utils/formato';
@@ -39,6 +40,8 @@ function Departamentos() {
   if (!filas) return <Cargando alto="h-32" />;
   const max = Math.max(1, ...filas.map((f) => f.valor_total));
   return (
+    <>
+    {filas.length > 0 && <div className="mb-5"><MapaColombia filas={filas} /></div>}
     <ul className="space-y-2.5">
       {filas.slice(0, 12).map((f) => (
         <li key={f.departamento} title={`${f.contratos} contratos · ${f.emparejados_siexud} emparejados con SIEXUD`}>
@@ -53,6 +56,7 @@ function Departamentos() {
       ))}
       {filas.length === 0 && <li className="text-xs text-gray-400">Sin contratos descargados todavía.</li>}
     </ul>
+    </>
   );
 }
 
