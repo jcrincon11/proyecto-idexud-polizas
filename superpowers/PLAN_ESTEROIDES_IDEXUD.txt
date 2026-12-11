@@ -1148,6 +1148,8 @@
   2026-12-10  | E-32      | Editar aseguradora no se guardaba      | Hecho
   2026-12-10  | E-26      | Sincronización real: 37→0 y 334→0;     | Hecho
               |           | codificación triple reparada           |
+  2026-12-10  | —         | PR #1 abierto; CI: prueba inestable    | Hecho
+              |           | corregida y pypdf 5.1.0 → 6.21.4       |
 
 
 ===============================================================================
@@ -1507,6 +1509,11 @@
      el backend falló en una prueba vieja de test_api.py: armaba el NIT de
      prueba con id(cliente), que Python reutiliza, y a veces chocaba con
      otro. En el PC pasó por suerte. Ahora usa uuid.
+     Segunda corrida: pruebas en verde, pero falló pip-audit: pypdf 5.1.0
+     tenía 103 avisos de vulnerabilidad (lo usa la IA local para sacar el
+     texto del PDF). Se subió a pypdf 6.21.4: pip-audit "No known
+     vulnerabilities found", el texto de entregables/poliza_ejemplo.pdf se
+     sigue leyendo bien, 118 pruebas, contenedor api reconstruido.
 
   4. Lectura con IA de una póliza real escaneada: NO SE PUDO. En el PC no
      hay ninguna: los 24 PDF de idexud-backend/uploads son el mismo archivo

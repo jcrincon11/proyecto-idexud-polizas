@@ -28,7 +28,7 @@ apscheduler==3.11.2
 # Integraciones
 httpx==0.28.1                   # SECOP II (Socrata) y SIEXUD
 anthropic==2.19.0               # Lectura de pólizas con IA (N-07), opcional
-pypdf==5.1.0                    # Texto del PDF para la IA local (Ollama)
+pypdf==6.21.4                   # Texto del PDF para la IA local (Ollama)
 
 # Documentos
 python-dateutil==4.0.0    
