@@ -107,7 +107,7 @@ export default function CarteraResumenCard({ item }) {
     pct_gestionado,
   } = item;
 
-  const { base: color, light: colorLight } = colorDeEmpresa(corredor_empresa);
+  const { base: color } = colorDeEmpresa(corredor_empresa);
   const inicial = corredor_empresa.charAt(0).toUpperCase();
 
   // Segmentos de la barra (pendiente / abonado / pagado)

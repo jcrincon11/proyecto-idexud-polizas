@@ -67,6 +67,8 @@ jobs:
           cache: npm
           cache-dependency-path: idexud-frontend/package-lock.json
       - run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Build de producción
         run: npm run build
       - name: Vulnerabilidades en dependencias de runtime

@@ -5,7 +5,7 @@
  * Cabecera naranja UD. Usa React Hook Form con errores 422 mapeados campo a campo.
  * Estados: idle → submitting → success | error
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -190,6 +190,8 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
   // Re-validar vigencia_hasta cuando cambia vigencia_desde (solo si ya tiene valor)
   useEffect(() => {
     if (vigenciaDesde && vigenciaHasta) trigger('vigencia_hasta');
+    // Solo al cambiar la fecha de inicio: si dependiera de vigenciaHasta, validaría en cada tecla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vigenciaDesde]);
 
   // Cerrar con Escape
@@ -198,6 +200,8 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
     const h = (e) => { if (e.key === 'Escape') handleCerrar(); };
     document.addEventListener('keydown', h);
     return () => document.removeEventListener('keydown', h);
+    // handleCerrar se recrea en cada render; basta con registrar el listener al abrir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto]);
 
   // Reset al abrir + pre-rellenar si es modo edición
@@ -235,6 +239,8 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
         .then(({ data }) => setHayDatos((data.total_polizas ?? 0) > 0))
         .catch(() => setHayDatos(false));
     }
+    // Se reinicia solo al abrir el modal; con más dependencias borraría lo que el usuario escribe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto]);
 
   const handleCerrar = () => {

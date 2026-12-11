@@ -263,7 +263,7 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
 
 export default function CarteraList() {
   const { cartera, loading, error, actualizarRegistro, refetch } = useCartera();
-  const { resumen, totales, loading: loadingResumen } = useCarteraResumen();
+  const { resumen, loading: loadingResumen } = useCarteraResumen();
 
   // ── UI local ─────────────────────────────────────────────────────────────
   const [busqueda,       setBusqueda]       = useState("");

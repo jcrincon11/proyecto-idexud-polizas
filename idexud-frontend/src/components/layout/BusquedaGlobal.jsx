@@ -65,7 +65,14 @@ export default function BusquedaGlobal({ onCerrar }) {
     } else if (e.key === 'Enter' && planos[activo]) abrir(planos[activo]);
   };
 
-  let indice = -1;
+  // Posición de la primera fila de cada grupo en la lista plana (para las flechas)
+  const inicioGrupo = {};
+  let acumulado = 0;
+  for (const g of GRUPOS) {
+    inicioGrupo[g.clave] = acumulado;
+    acumulado += resultados?.[g.clave]?.length ?? 0;
+  }
+
   return (
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-start justify-center pt-24 px-4" onClick={onCerrar}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
@@ -97,9 +104,8 @@ export default function BusquedaGlobal({ onCerrar }) {
             return (
               <div key={g.clave} className="py-2">
                 <p className="px-4 py-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">{g.titulo}</p>
-                {filas.map((r) => {
-                  indice += 1;
-                  const i = indice;
+                {filas.map((r, k) => {
+                  const i = inicioGrupo[g.clave] + k;
                   return (
                     <button
                       key={`${g.clave}-${r.id}`}
