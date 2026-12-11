@@ -13,7 +13,7 @@
 // =============================================================================
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { Check, LogOut } from 'lucide-react';
 import { authApi, KEYCLOAK_ENABLED, sesion } from '../services/api';
 import { cerrarSesion } from '../auth/KeycloakGuard';
 
@@ -156,7 +156,7 @@ export function AuthProvider({ children }) {
   if (!usuario) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="w-10 h-10 border-4 border-ud-naranja border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-ud-naranja border-t-transparent rounded-full motion-safe:animate-spin" />
       </div>
     );
   }
@@ -186,9 +186,6 @@ export function AuthProvider({ children }) {
           onClick={() => setSelectorVisible(false)}
         >
           <div className="bg-white rounded-2xl p-8 w-[420px] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <p className="text-[11px] font-semibold tracking-widest text-gray-400 uppercase mb-2">
-              Modo demostración
-            </p>
             <h2 className="text-xl font-bold text-gray-900 mb-1">Ver el sistema como…</h2>
             <p className="text-xs text-gray-500 mb-5">
               El servidor aplica los permisos del rol elegido. Con el inicio de sesión
@@ -204,8 +201,8 @@ export function AuthProvider({ children }) {
                     onClick={() => cambiarRol(rol)}
                     className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-colors"
                     style={{
-                      borderColor: activo ? info.color : '#E2E8F0',
-                      background: activo ? `${info.color}10` : '#fff',
+                      borderColor: activo ? info.color : 'var(--color-linea)',
+                      background: activo ? `${info.color}10` : 'var(--color-papel)',
                     }}
                   >
                     <span
@@ -218,7 +215,7 @@ export function AuthProvider({ children }) {
                       <span className="block font-semibold text-gray-900 text-sm">{info.nombre}</span>
                       <span className="block text-xs text-gray-500">{info.descripcion}</span>
                     </span>
-                    {activo && <span className="ml-auto" style={{ color: info.color }}>✓</span>}
+                    {activo && <Check size={18} className="ml-auto" style={{ color: info.color }} aria-label="Rol actual" />}
                   </button>
                 );
               })}
@@ -256,17 +253,17 @@ export function UserRolBadge() {
         >
           {usuario.iniciales}
         </span>
-        <span className="text-left leading-tight">
+        <span className="hidden sm:block text-left leading-tight">
           <span className="block text-[13px] font-semibold text-gray-900">
             {modoDemo ? info.nombre : usuario.nombre.split(' ')[0]}
           </span>
           <span className="block text-[11px] text-gray-500">
-            {modoDemo ? 'Demo · cambiar rol' : info.nombre}
+            {modoDemo ? 'Cambiar rol' : info.nombre}
           </span>
         </span>
       </button>
       {KEYCLOAK_ENABLED && (
-        <button onClick={cerrarSesion} title="Cerrar sesión" className="p-2 text-gray-400 hover:text-red-600">
+        <button onClick={cerrarSesion} title="Cerrar sesión" className="p-2 text-gray-500 hover:text-red-600">
           <LogOut size={16} />
         </button>
       )}

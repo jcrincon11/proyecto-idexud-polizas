@@ -37,12 +37,12 @@ function KpiCard({ icon: Icon, label, valor, sub, colorBg, loading }) {
         <Icon size={20} className="text-white" />
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
+        <p className="text-xs font-semibold text-gray-500">{label}</p>
         {loading
-          ? <div className="h-8 w-24 bg-gray-100 rounded animate-pulse mt-1" />
+          ? <div className="h-8 w-24 bg-gray-100 rounded motion-safe:animate-pulse mt-1" />
           : <p className="text-2xl font-bold text-gray-800 mt-0.5">{valor}</p>
         }
-        {sub && !loading && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
+        {sub && !loading && <p className="text-xs text-gray-500 mt-0.5">{sub}</p>}
       </div>
     </div>
   );
@@ -64,7 +64,7 @@ function TooltipCOP({ active, payload, label }) {
 
 function SkeletonFila({ cols = 4 }) {
   return (
-    <tr className="animate-pulse">
+    <tr className="motion-safe:animate-pulse">
       {Array.from({ length: cols }).map((_, i) => (
         <td key={i} className="py-2.5 pr-3">
           <div className="h-3 bg-gray-100 rounded-full" style={{ width: [80, 120, 70, 36, 90][i] ?? 60 }} />
@@ -117,18 +117,18 @@ function SolicitudesTab() {
         <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
           <div>
             <h2 className="font-semibold text-gray-800 text-sm">Solicitudes PMO</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-gray-500 mt-0.5">
               Solicitudes de garantía creadas por la PMO en estado BORRADOR
             </p>
           </div>
-          <span className="text-xs font-semibold text-gray-400 bg-gray-100 px-2.5 py-1 rounded-full">
+          <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
             {loading ? '…' : solicitudes.length} registros
           </span>
         </div>
 
         {error ? (
           <div className="px-5 py-10 text-center">
-            <p className="text-sm text-red-500">{error}</p>
+            <p className="text-sm text-red-700">{error}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -138,7 +138,7 @@ function SolicitudesTab() {
                   {['Radicado', 'Comprobante', 'Tipo', 'Monto', 'Estado', 'Fecha', ''].map((col) => (
                     <th
                       key={col}
-                      className="text-left px-4 py-2.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap"
+                      className="text-left px-4 py-2.5 text-[11px] font-semibold text-gray-500 whitespace-nowrap"
                     >
                       {col}
                     </th>
@@ -154,10 +154,10 @@ function SolicitudesTab() {
                         <td colSpan={7} className="px-4 py-12 text-center">
                           <div className="flex flex-col items-center gap-2">
                             <div className="w-11 h-11 rounded-xl bg-orange-50 flex items-center justify-center">
-                              <FileText size={20} className="text-[#CC6628]" />
+                              <FileText size={20} className="text-ud-naranja-fuerte" />
                             </div>
                             <p className="text-sm font-semibold text-gray-600">Sin solicitudes</p>
-                            <p className="text-xs text-gray-400">Aún no se han creado solicitudes PMO.</p>
+                            <p className="text-xs text-gray-500">Aún no se han creado solicitudes PMO.</p>
                           </div>
                         </td>
                       </tr>
@@ -176,7 +176,7 @@ function SolicitudesTab() {
                               </p>
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap">
-                              <span className="font-mono text-xs font-bold text-[#CC6628] bg-orange-50 px-2 py-0.5 rounded-lg">
+                              <span className="font-mono text-xs font-bold text-ud-naranja-fuerte bg-orange-50 px-2 py-0.5 rounded-lg">
                                 {sol.codigo_comprobante ?? '—'}
                               </span>
                             </td>
@@ -188,21 +188,21 @@ function SolicitudesTab() {
                                 ? new Intl.NumberFormat('es-CO', {
                                     style: 'currency', currency: 'COP', minimumFractionDigits: 0,
                                   }).format(sol.monto_asegurado)
-                                : <span className="text-gray-400">—</span>
+                                : <span className="text-gray-500">Sin dato</span>
                               }
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap">
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge.cls}`}>
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${badge.cls}`}>
                                 {badge.text}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-xs text-gray-400 whitespace-nowrap">
+                            <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
                               {sol.created_at
                                 ? new Date(sol.created_at).toLocaleDateString('es-CO')
                                 : '—'}
                             </td>
                             <td className="px-4 py-3">
-                              <ChevronRight size={14} className="text-gray-300" />
+                              <ChevronRight size={14} className="text-gray-500" />
                             </td>
                           </tr>
                         );
@@ -286,13 +286,10 @@ export default function DashboardGeneral() {
 
       {/* ── ENCABEZADO ──────────────────────────────────────────────── */}
       <div>
-        <p className="text-xs text-gray-400 uppercase tracking-widest mb-0.5">
-          IDEXUD · Universidad Distrital
-        </p>
-        <h1 className="text-2xl font-bold text-gray-800 font-['Lora',serif]">
-          Panel de Control
+        <h1 className="text-2xl md:text-[28px] font-bold text-gray-900 font-titular">
+          Panel de control
         </h1>
-        <p className="text-sm text-gray-500 mt-0.5">{fechaHoy}</p>
+        <p className="text-sm text-gray-600 mt-0.5">{fechaHoy}</p>
       </div>
 
       {/* ── KPI ROW ─────────────────────────────────────────────────── */}
@@ -302,7 +299,7 @@ export default function DashboardGeneral() {
           label="Pólizas Activas"
           valor={totalActivas}
           sub={`${stats?.total_polizas ?? '—'} en el sistema`}
-          colorBg="bg-[#CC6628]"
+          colorBg="bg-ud-naranja-fuerte"
           loading={loadingStats}
         />
         <KpiCard
@@ -335,10 +332,10 @@ export default function DashboardGeneral() {
                 key={tab.id}
                 onClick={() => setTabActiva(tab.id)}
                 className={[
-                  'flex items-center gap-2 px-5 py-2.5 text-sm font-semibold border-b-2 transition-all relative',
+                  'flex items-center gap-2 px-5 py-2.5 text-sm font-semibold border-b-2 transition relative',
                   activa
-                    ? 'border-[#CC6628] text-[#CC6628] bg-white rounded-t-lg -mb-px'
-                    : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300',
+                    ? 'border-ud-naranja text-ud-naranja-fuerte bg-white rounded-t-lg -mb-px'
+                    : 'border-transparent text-gray-500 hover:text-gray-600 hover:border-gray-300',
                 ].join(' ')}
               >
                 <TabIcon size={14} />
@@ -356,17 +353,17 @@ export default function DashboardGeneral() {
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
               <div className="mb-5">
                 <h2 className="font-semibold text-gray-800 text-sm">Estado de Cartera</h2>
-                <p className="text-xs text-gray-400 mt-0.5">Distribución por estado de pago (en COP)</p>
+                <p className="text-xs text-gray-500 mt-0.5">Distribución por estado de pago (en COP)</p>
               </div>
               {loadingResumen ? (
-                <div className="h-52 bg-gray-50 rounded-xl animate-pulse" />
+                <div className="h-52 bg-gray-50 rounded-xl motion-safe:animate-pulse" />
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={datosCartera} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
                     <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
                     <YAxis
-                      tickFormatter={(v) => `$${(v / 1_000_000).toFixed(0)}M`}
+                      tickFormatter={formatMillones}
                       tick={{ fontSize: 11, fill: '#9ca3af' }}
                       axisLine={false} tickLine={false} width={52}
                     />
@@ -394,7 +391,7 @@ export default function DashboardGeneral() {
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
               <div className="mb-5">
                 <h2 className="font-semibold text-gray-800 text-sm">Pólizas Críticas por Vencer</h2>
-                <p className="text-xs text-gray-400 mt-0.5">Vencen en los próximos 7 días</p>
+                <p className="text-xs text-gray-500 mt-0.5">Vencen en los próximos 7 días</p>
               </div>
               {loadingUrgentes ? (
                 <table className="w-full">
@@ -403,11 +400,11 @@ export default function DashboardGeneral() {
               ) : urgentes.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-44 gap-3">
                   <div className="w-12 h-12 rounded-xl bg-green-50 flex items-center justify-center">
-                    <ShieldCheck size={22} className="text-green-500" />
+                    <ShieldCheck size={22} className="text-green-700" />
                   </div>
                   <div className="text-center">
                     <p className="text-sm font-semibold text-gray-700">Sin pólizas críticas</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Ninguna póliza vence en los próximos 7 días.</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Ninguna póliza vence en los próximos 7 días.</p>
                   </div>
                 </div>
               ) : (
@@ -416,7 +413,7 @@ export default function DashboardGeneral() {
                     <thead>
                       <tr className="border-b border-gray-50">
                         {['Póliza', 'Contratista', 'Vence', 'Días'].map((col) => (
-                          <th key={col} className="text-left pb-2.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide pr-3">
+                          <th key={col} className="text-left pb-2.5 text-[11px] font-semibold text-gray-500 pr-3">
                             {col}
                           </th>
                         ))}
@@ -431,7 +428,7 @@ export default function DashboardGeneral() {
                               <p className="font-mono font-semibold text-xs text-gray-800">
                                 {p.numero_poliza || 'PENDIENTE'}
                               </p>
-                              <p className="text-[10px] text-gray-400">{p.tipo}</p>
+                              <p className="text-[11px] text-gray-500">{p.tipo}</p>
                             </td>
                             <td className="py-2.5 pr-3 text-xs text-gray-600 max-w-[120px] truncate">
                               {p.contratista?.nombre_razon_social || '—'}

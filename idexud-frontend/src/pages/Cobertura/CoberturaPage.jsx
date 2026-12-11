@@ -91,7 +91,7 @@ function Simulador({ proyecto, onCerrar }) {
                       <span className="font-normal text-gray-500"> · {tipoPoliza(a.tipo)}</span>
                     </p>
                     <p className="text-gray-600">{a.detalle}</p>
-                    {a.corredor && <p className="text-xs text-gray-400 mt-1">Corredor: {a.corredor} {a.corredor_email && `(${a.corredor_email})`}</p>}
+                    {a.corredor && <p className="text-xs text-gray-500 mt-1">Corredor: {a.corredor} {a.corredor_email && `(${a.corredor_email})`}</p>}
                   </li>
                 ))}
               </ul>
@@ -99,7 +99,7 @@ function Simulador({ proyecto, onCerrar }) {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <span className="ud-label !mb-0">Solicitud lista para enviar al corredor</span>
-                    <button type="button" onClick={copiar} className="text-xs text-ud-naranja font-semibold flex items-center gap-1">
+                    <button type="button" onClick={copiar} className="text-xs text-ud-naranja-fuerte font-semibold flex items-center gap-1">
                       <Copy size={12} /> Copiar
                     </button>
                   </div>
@@ -132,11 +132,11 @@ function FilaProyecto({ p, onSimular }) {
   return (
     <div className="border-b border-gray-50 last:border-0">
       <button onClick={() => setAbierto(!abierto)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50">
-        {abierto ? <ChevronDown size={16} className="text-gray-400" /> : <ChevronRight size={16} className="text-gray-400" />}
+        {abierto ? <ChevronDown size={16} className="text-gray-500" /> : <ChevronRight size={16} className="text-gray-500" />}
         <Semaforo valor={p.semaforo} />
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-semibold text-gray-800 truncate">
-            {p.numero_interno} · {p.numero_externo ?? 's/n'} — {p.nombre}
+            {p.numero_interno} ({p.numero_externo ?? 's/n'}): {p.nombre}
           </span>
           <span className="block text-xs text-gray-500 truncate">
             {p.entidad} · {p.estado} · fin {fecha(p.fecha_fin_vigente)} · {pesosCorto(p.valor_vigente)}
@@ -154,7 +154,7 @@ function FilaProyecto({ p, onSimular }) {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-gray-400 uppercase tracking-wider">
+                <tr className="text-left text-gray-500">
                   <th className="py-2 pr-3 font-semibold">Amparo</th>
                   <th className="py-2 pr-3 font-semibold">Exige</th>
                   <th className="py-2 pr-3 font-semibold">Valor requerido / cubierto</th>
@@ -171,15 +171,15 @@ function FilaProyecto({ p, onSimular }) {
                     </td>
                     <td className="py-2 pr-3 text-gray-600">
                       {a.porcentaje_valor} % + {a.meses_posteriores} meses
-                      {!a.requisito_propio && <span className="block text-gray-400">(regla general)</span>}
+                      {!a.requisito_propio && <span className="block text-gray-500">(regla general)</span>}
                     </td>
                     <td className="py-2 pr-3 text-gray-600">{pesos(a.valor_requerido)}<br />{pesos(a.valor_cubierto)}</td>
                     <td className="py-2 pr-3 text-gray-600">{fecha(a.vigencia_requerida_hasta)}<br />{fecha(a.vigencia_cubierta_hasta)}</td>
                     <td className="py-2">
                       {a.polizas.length === 0 && <span className="text-red-600 font-semibold">Ninguna</span>}
                       {a.polizas.map((po) => (
-                        <Link key={po.id} to={`/polizas/${po.id}`} className="block text-ud-naranja hover:underline">
-                          {po.numero_poliza} <span className="text-gray-400">({po.estado.toLowerCase()})</span>
+                        <Link key={po.id} to={`/polizas/${po.id}`} className="block text-ud-naranja-fuerte hover:underline">
+                          {po.numero_poliza} <span className="text-gray-500">({po.estado.toLowerCase()})</span>
                         </Link>
                       ))}
                     </td>
@@ -253,7 +253,7 @@ export default function CoberturaPage() {
         ] : []}
       >
         {esAdmin && (
-          <BotonCarga className="btn-secondary !bg-white/10 !text-white !border-white/20" cargando={vinculando} onClick={vincular}>
+          <BotonCarga className="btn-secondary" cargando={vinculando} onClick={vincular}>
             {!vinculando && <Link2 size={14} />} Vincular pólizas a contratos
           </BotonCarga>
         )}

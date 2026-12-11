@@ -35,10 +35,10 @@ const TIPOS = {
 };
 
 const ESTADOS = {
-  ENVIADA: { icono: CheckCircle2, clase: 'text-green-600' },
-  PENDIENTE: { icono: Clock, clase: 'text-gray-400' },
+  ENVIADA: { icono: CheckCircle2, clase: 'text-green-700' },
+  PENDIENTE: { icono: Clock, clase: 'text-gray-500' },
   FALLIDA: { icono: XCircle, clase: 'text-red-600' },
-  IGNORADA: { icono: EyeOff, clase: 'text-gray-400' },
+  IGNORADA: { icono: EyeOff, clase: 'text-gray-500' },
 };
 
 function PanelScheduler({ esAdmin, onEjecutado }) {
@@ -79,7 +79,7 @@ function PanelScheduler({ esAdmin, onEjecutado }) {
         </div>
         <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
           estado.activo ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-          <span className={`w-2 h-2 rounded-full ${estado.activo ? 'bg-green-500 animate-pulse-dot' : 'bg-red-500'}`} />
+          <span className={`w-2 h-2 rounded-full ${estado.activo ? 'bg-green-500 motion-safe:animate-pulse-dot' : 'bg-red-500'}`} />
           {estado.activo ? 'Activo' : 'Detenido'}
         </span>
       </div>
@@ -92,10 +92,10 @@ function PanelScheduler({ esAdmin, onEjecutado }) {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-gray-800">{info.nombre}</p>
                 <p className="text-xs text-gray-500">{info.detalle}</p>
-                <p className="text-[11px] text-gray-400 mt-1">
+                <p className="text-[11px] text-gray-500 mt-1">
                   Próxima: {fechaHora(t.proxima_ejecucion)}
                   {ultima && (
-                    <> · Última: {haceCuanto(ultima.inicio)} {ultima.ok ? '✓' : '✗ falló'}</>
+                    <><br />Última: {haceCuanto(ultima.inicio)}, {ultima.ok ? 'correcta' : 'falló'}</>
                   )}
                 </p>
               </div>
@@ -166,7 +166,7 @@ export default function AlertasPage() {
           { label: 'Cartera', value: stats ? (stats.por_tipo?.CARTERA ?? 0) : null },
         ]}
       >
-        <button onClick={cargar} className="btn-secondary !bg-white/10 !text-white !border-white/20">
+        <button onClick={cargar} className="btn-secondary">
           <RefreshCw size={14} /> Actualizar
         </button>
       </DashboardHeader>
@@ -193,10 +193,10 @@ export default function AlertasPage() {
               <option value="true">Leídas</option>
             </select>
             <button
-              className="ml-auto text-xs text-ud-naranja font-semibold flex items-center gap-1 hover:underline"
+              className="ml-auto min-h-8 px-2 rounded-lg text-xs text-ud-naranja-fuerte font-semibold flex items-center gap-1 hover:underline whitespace-nowrap"
               onClick={() => alertasApi.marcarLeidas().then(cargar)}
             >
-              <CheckCheck size={14} /> Marcar todo como leído
+              <CheckCheck size={14} aria-hidden="true" /> Marcar todo como leído
             </button>
           </div>
 
@@ -217,37 +217,37 @@ export default function AlertasPage() {
                 const IconoEstado = est.icono;
                 return (
                   <li key={a.id} className={`flex gap-3 px-4 py-3 ${a.leida ? '' : 'bg-ud-naranja-50/40'}`}>
-                    <span className="mt-0.5 text-gray-400">
+                    <span className="mt-0.5 text-gray-500">
                       {a.canal === 'EMAIL' ? <Mail size={16} /> : <Bell size={16} />}
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${tipo.clase}`}>{tipo.label}</span>
-                        <Link to={`/polizas/${a.poliza_id}`} className="text-sm font-semibold text-gray-800 hover:text-ud-naranja truncate">
+                        <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${tipo.clase}`}>{tipo.label}</span>
+                        <Link to={`/polizas/${a.poliza_id}`} className="text-sm font-semibold text-gray-800 hover:text-ud-naranja-dark truncate">
                           {a.asunto}
                         </Link>
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5 truncate">
                         {a.canal === 'EMAIL' ? `Para: ${a.destinatario}` : a.contratista}
-                        {' · '}{fechaHora(a.created_at)}
+                        {', '}{fechaHora(a.created_at)}
                       </p>
                       {a.mensaje_error && (
-                        <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1">
+                        <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
                           <AlertTriangle size={12} /> {a.mensaje_error}
                         </p>
                       )}
                     </div>
-                    <span className={`flex items-center gap-1 text-xs ${est.clase}`} title={a.estado}>
+                    <span className={`flex items-center gap-1 text-xs flex-shrink-0 self-start mt-2 ${est.clase}`} title={a.estado}>
                       <IconoEstado size={14} />
                     </span>
                     {a.canal === 'SISTEMA' && a.estado !== 'IGNORADA' && (
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 flex-shrink-0 self-start">
                         {!a.leida && (
-                          <button className="text-xs text-gray-500 hover:text-gray-800 px-2" onClick={() => accion(a, { leida: true })}>
+                          <button className="min-h-8 rounded-lg text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100 px-2 transition-colors" onClick={() => accion(a, { leida: true })}>
                             Leída
                           </button>
                         )}
-                        <button className="text-xs text-gray-400 hover:text-red-600 px-2" onClick={() => accion(a, { ignorar: true })}>
+                        <button className="min-h-8 rounded-lg text-xs text-gray-600 hover:text-red-700 hover:bg-red-50 px-2 transition-colors" onClick={() => accion(a, { ignorar: true })}>
                           Ignorar
                         </button>
                       </div>
@@ -277,7 +277,7 @@ export default function AlertasPage() {
             <p className="font-bold text-gray-700 text-sm">¿A quién se avisa?</p>
             <p>• Supervisor del proyecto SIEXUD (correo principal del contrato).</p>
             <p>• Corredor de la póliza, para que tramite la renovación o el anexo.</p>
-            <p>• Listas por área definidas en <Link to="/configuracion" className="text-ud-naranja hover:underline">Configuración</Link>.</p>
+            <p>• Listas por área definidas en <Link to="/configuracion" className="text-ud-naranja-fuerte hover:underline">Configuración</Link>.</p>
             <p>Cada aviso se envía una sola vez por póliza, umbral y canal: no hay correos repetidos.</p>
           </div>
         </div>

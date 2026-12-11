@@ -77,7 +77,7 @@ export default function BusquedaGlobal({ onCerrar }) {
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-start justify-center pt-24 px-4" onClick={onCerrar}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-4 border-b border-gray-100">
-          {cargando ? <Loader2 size={18} className="animate-spin text-gray-400" /> : <Search size={18} className="text-gray-400" />}
+          {cargando ? <Loader2 size={18} className="motion-safe:animate-spin text-gray-500" /> : <Search size={18} className="text-gray-500" />}
           <input
             ref={input}
             value={q}
@@ -86,11 +86,11 @@ export default function BusquedaGlobal({ onCerrar }) {
             placeholder="Número de póliza, contrato, contratista, NIT, corredor…"
             className="flex-1 py-4 text-sm outline-none"
           />
-          <kbd className="text-[10px] text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">Esc</kbd>
+          <kbd className="text-[11px] text-gray-500 border border-gray-200 rounded px-1.5 py-0.5">Esc</kbd>
         </div>
         <div className="max-h-[420px] overflow-y-auto">
           {q.trim().length < 2 && (
-            <p className="text-xs text-gray-400 p-5">
+            <p className="text-xs text-gray-500 p-5">
               Escriba al menos 2 caracteres. Tolera errores de tipeo y tildes.
             </p>
           )}
@@ -103,7 +103,7 @@ export default function BusquedaGlobal({ onCerrar }) {
             const Icono = g.icono;
             return (
               <div key={g.clave} className="py-2">
-                <p className="px-4 py-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">{g.titulo}</p>
+                <p className="px-4 py-1 text-[11px] font-bold text-gray-500">{g.titulo}</p>
                 {filas.map((r, k) => {
                   const i = inicioGrupo[g.clave] + k;
                   return (
@@ -113,12 +113,12 @@ export default function BusquedaGlobal({ onCerrar }) {
                       onClick={() => abrir(r)}
                       className={`w-full flex items-center gap-3 px-4 py-2 text-left ${activo === i ? 'bg-ud-naranja-50' : ''}`}
                     >
-                      <Icono size={16} className="text-gray-400 flex-shrink-0" />
+                      <Icono size={16} className="text-gray-500 flex-shrink-0" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-gray-800 truncate">{r.titulo}</span>
                         <span className="block text-xs text-gray-500 truncate">{r.subtitulo}</span>
                       </span>
-                      {r.estado && <span className="text-[10px] font-semibold text-gray-400">{r.estado}</span>}
+                      {r.estado && <span className="text-[11px] font-semibold text-gray-500">{r.estado}</span>}
                     </button>
                   );
                 })}

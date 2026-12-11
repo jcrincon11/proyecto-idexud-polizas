@@ -70,7 +70,7 @@ export default function Campanita() {
       >
         <Bell size={18} />
         {noLeidas > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
             {noLeidas > 99 ? '99+' : noLeidas}
           </span>
         )}
@@ -80,19 +80,19 @@ export default function Campanita() {
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <p className="text-sm font-bold text-gray-800">Notificaciones</p>
             {noLeidas > 0 && (
-              <button onClick={marcarTodas} className="flex items-center gap-1 text-xs text-ud-naranja hover:underline">
+              <button onClick={marcarTodas} className="flex items-center gap-1 text-xs text-ud-naranja-fuerte hover:underline">
                 <CheckCheck size={14} /> Marcar todas como leídas
               </button>
             )}
           </div>
           <div className="max-h-96 overflow-y-auto divide-y divide-gray-50">
-            {items.length === 0 && <p className="text-sm text-gray-400 p-6 text-center">No hay notificaciones pendientes.</p>}
+            {items.length === 0 && <p className="text-sm text-gray-500 p-6 text-center">No hay notificaciones pendientes.</p>}
             {items.map((a) => (
               <button key={a.id} onClick={() => abrir(a)} className="w-full flex gap-3 px-4 py-3 text-left hover:bg-gray-50">
                 <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${COLOR_TIPO[a.tipo] ?? 'bg-gray-400'}`} />
                 <span className="min-w-0">
                   <span className="block text-sm text-gray-800 leading-snug">{a.asunto}</span>
-                  <span className="block text-xs text-gray-400 mt-0.5 truncate">
+                  <span className="block text-xs text-gray-500 mt-0.5 truncate">
                     {a.contratista ? `${a.contratista} · ` : ''}{haceCuanto(a.created_at)}
                   </span>
                 </span>

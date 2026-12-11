@@ -46,7 +46,7 @@ function Departamentos() {
       {filas.slice(0, 12).map((f) => (
         <li key={f.departamento} title={`${f.contratos} contratos · ${f.emparejados_siexud} emparejados con SIEXUD`}>
           <div className="flex justify-between text-xs mb-1 gap-2">
-            <span className="text-gray-700 truncate"><MapPin size={11} className="inline -mt-0.5 mr-1 text-gray-400" />{f.departamento}</span>
+            <span className="text-gray-700 truncate"><MapPin size={11} className="inline -mt-0.5 mr-1 text-gray-500" />{f.departamento}</span>
             <span className="text-gray-500 flex-shrink-0">{pesosCorto(f.valor_total)} · {f.contratos}</span>
           </div>
           <div className="h-2 rounded-full bg-gray-100">
@@ -54,7 +54,7 @@ function Departamentos() {
           </div>
         </li>
       ))}
-      {filas.length === 0 && <li className="text-xs text-gray-400">Sin contratos descargados todavía.</li>}
+      {filas.length === 0 && <li className="text-xs text-gray-500">Sin contratos descargados todavía.</li>}
     </ul>
     </>
   );
@@ -109,7 +109,7 @@ export default function SecopPage() {
         ] : []}
       >
         {tieneRol('PMO') && (
-          <BotonCarga className="btn-secondary !bg-white/10 !text-white !border-white/20" cargando={sincronizando} onClick={sincronizar}>
+          <BotonCarga className="btn-secondary" cargando={sincronizando} onClick={sincronizar}>
             {!sincronizando && <RefreshCw size={14} />} Consultar SECOP II ahora
           </BotonCarga>
         )}
@@ -139,15 +139,15 @@ export default function SecopPage() {
             {visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map((h, i) => (
               <li key={i} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${SEVERIDAD[h.severidad] ?? SEVERIDAD.baja}`}>{h.severidad}</span>
+                  <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${SEVERIDAD[h.severidad] ?? SEVERIDAD.baja}`}>{h.severidad}</span>
                   <span className="text-xs font-semibold text-gray-500">{TIPOS[h.tipo] ?? h.tipo}</span>
                 </div>
                 <p className="text-sm text-gray-800 mt-1">{h.mensaje}</p>
                 <p className="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-x-3">
                   <span className="truncate max-w-md">{h.proyecto}</span>
-                  {h.poliza_id && <Link to={`/polizas/${h.poliza_id}`} className="text-ud-naranja hover:underline">Ver póliza</Link>}
+                  {h.poliza_id && <Link to={`/polizas/${h.poliza_id}`} className="text-ud-naranja-fuerte hover:underline">Ver póliza</Link>}
                   {h.url_secop && (
-                    <a href={h.url_secop} target="_blank" rel="noreferrer" className="text-ud-naranja hover:underline inline-flex items-center gap-1">
+                    <a href={h.url_secop} target="_blank" rel="noreferrer" className="text-ud-naranja-fuerte hover:underline inline-flex items-center gap-1">
                       SECOP {h.contrato_secop} <ExternalLink size={11} />
                     </a>
                   )}

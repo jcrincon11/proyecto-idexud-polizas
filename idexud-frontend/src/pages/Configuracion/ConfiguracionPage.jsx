@@ -33,7 +33,7 @@ function Editor({ clave, valor, onChange, deshabilitado }) {
       <button type="button" disabled={deshabilitado} onClick={() => onChange(!valor)}
               className={`relative w-11 h-6 rounded-full transition-colors ${valor ? 'bg-ud-naranja' : 'bg-gray-300'} disabled:opacity-60`}
               aria-pressed={valor}>
-        <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${valor ? 'left-[22px]' : 'left-0.5'}`} />
+        <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition ${valor ? 'left-[22px]' : 'left-0.5'}`} />
       </button>
     );
   }
@@ -91,14 +91,14 @@ function Editor({ clave, valor, onChange, deshabilitado }) {
                    onChange={(e) => actualizar(i, 'meses_posteriores', Number(e.target.value))} />
             <span className="text-xs text-gray-500">meses</span>
             {!deshabilitado && (
-              <button type="button" className="p-1.5 text-gray-400 hover:text-red-600" onClick={() => onChange(valor.filter((_, j) => j !== i))}>
+              <button type="button" className="p-1.5 text-gray-500 hover:text-red-600" onClick={() => onChange(valor.filter((_, j) => j !== i))}>
                 <Trash2 size={14} />
               </button>
             )}
           </div>
         ))}
         {!deshabilitado && (
-          <button type="button" className="text-xs font-semibold text-ud-naranja flex items-center gap-1"
+          <button type="button" className="text-xs font-semibold text-ud-naranja-fuerte flex items-center gap-1"
                   onClick={() => onChange([...valor, { tipo: 'CUMPLIMIENTO', porcentaje_valor: 10, meses_posteriores: 6 }])}>
             <Plus size={13} /> Agregar amparo
           </button>
@@ -133,7 +133,7 @@ function Parametro({ p, esAdmin, onGuardado }) {
         <p className="text-sm font-semibold text-gray-800">{TITULOS[p.clave] ?? p.clave}</p>
         <p className="text-xs text-gray-500 mt-0.5">{p.descripcion}</p>
         {p.modificado_por && (
-          <p className="text-[11px] text-gray-400 mt-1">Cambiado por {p.modificado_por} · {fechaHora(p.updated_at)}</p>
+          <p className="text-[11px] text-gray-500 mt-1">Cambiado por {p.modificado_por} · {fechaHora(p.updated_at)}</p>
         )}
       </div>
       <div className="flex-1 flex flex-wrap items-start gap-3">
@@ -156,7 +156,7 @@ function Parametro({ p, esAdmin, onGuardado }) {
 function Funcion({ activo, titulo, detalle }) {
   return (
     <div className="flex items-start gap-3">
-      <span className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center ${activo ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'}`}>
+      <span className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center ${activo ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
         {activo ? <Check size={12} /> : <X size={12} />}
       </span>
       <div>

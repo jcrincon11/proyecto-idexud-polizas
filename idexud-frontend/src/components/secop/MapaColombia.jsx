@@ -63,18 +63,18 @@ export default function MapaColombia({ filas }) {
                 <p className="text-gray-600">{pesosCorto(info.valor_total)} · {numero(info.contratos)} contratos</p>
                 <p className="text-gray-500">{numero(info.emparejados_siexud)} en SIEXUD · {numero(info.polizas_activas)} pólizas activas</p>
               </>
-            ) : <p className="text-gray-400">Sin contratos en SECOP II</p>}
+            ) : <p className="text-gray-500">Sin contratos en SECOP II</p>}
           </div>
         )}
       </div>
-      <div className="flex items-center gap-2 mt-2 text-[10px] text-gray-500">
+      <div className="flex items-center gap-2 mt-2 text-[11px] text-gray-500">
         <span>Menos</span>
         {TONOS.map((t) => <span key={t} className="w-5 h-2.5 rounded-sm" style={{ background: t }} />)}
         <span>Más valor</span>
-        <span className="ml-2 inline-flex items-center gap-1"><span className="w-3 h-2.5 rounded-sm bg-[#EEF0F2] border border-gray-200" /> Sin contratos</span>
+        <span className="ml-2 inline-flex items-center gap-1"><span className="w-3 h-2.5 rounded-sm bg-ud-gris-100 border border-gray-200" /> Sin contratos</span>
       </div>
       {sinUbicar.length > 0 && (
-        <p className="text-[10px] text-gray-400 mt-1">
+        <p className="text-[11px] text-gray-500 mt-1">
           Sin ubicar en el mapa: {sinUbicar.map((f) => `${f.departamento} (${f.contratos})`).join(', ')}
         </p>
       )}

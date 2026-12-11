@@ -37,7 +37,7 @@ export default function Pagination({ pagina, paginas, total, porPagina, onChange
       {/* Info */}
       <p className="font-texto text-xs text-ud-gris-claro hidden sm:block">
         Mostrando{' '}
-        <span className="font-semibold text-ud-gris">{desde}–{hasta}</span>
+        <span className="font-semibold text-ud-gris">{desde} a {hasta}</span>
         {' '}de{' '}
         <span className="font-semibold text-ud-gris">{total}</span>
         {' '}{unidad}
@@ -52,7 +52,7 @@ export default function Pagination({ pagina, paginas, total, porPagina, onChange
           className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs
                      font-texto font-medium text-ud-gris border border-gray-200
                      hover:bg-ud-gris-50 hover:border-gray-300 disabled:opacity-40
-                     disabled:cursor-not-allowed transition-all duration-150"
+                     disabled:cursor-not-allowed transition duration-150"
         >
           <ChevronLeft size={13} />
           <span className="hidden sm:inline">Anterior</span>
@@ -71,9 +71,9 @@ export default function Pagination({ pagina, paginas, total, porPagina, onChange
                 key={item}
                 onClick={() => onChange(item)}
                 className={[
-                  'w-8 h-8 rounded-lg text-xs font-texto font-medium transition-all duration-150',
+                  'w-8 h-8 rounded-lg text-xs font-texto font-medium transition duration-150',
                   item === pagina
-                    ? 'bg-ud-naranja text-white shadow-sm'
+                    ? 'bg-ud-naranja-fuerte text-white shadow-sm'
                     : 'text-ud-gris hover:bg-ud-gris-100',
                 ].join(' ')}
               >
@@ -90,7 +90,7 @@ export default function Pagination({ pagina, paginas, total, porPagina, onChange
           className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs
                      font-texto font-medium text-ud-gris border border-gray-200
                      hover:bg-ud-gris-50 hover:border-gray-300 disabled:opacity-40
-                     disabled:cursor-not-allowed transition-all duration-150"
+                     disabled:cursor-not-allowed transition duration-150"
         >
           <span className="hidden sm:inline">Siguiente</span>
           <ChevronRight size={13} />

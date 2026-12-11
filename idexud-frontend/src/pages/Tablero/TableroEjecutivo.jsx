@@ -64,7 +64,7 @@ function BarrasHorizontales({ filas }) {
           </div>
         </li>
       ))}
-      {filas.length === 0 && <li className="text-xs text-gray-400">Sin datos.</li>}
+      {filas.length === 0 && <li className="text-xs text-gray-500">Sin datos.</li>}
     </ul>
   );
 }
@@ -109,7 +109,7 @@ export default function TableroEjecutivo() {
         subtitle="Exposición, vencimientos y cartera en una sola vista."
       >
         <BotonCarga
-          className="btn-secondary !bg-white/10 !text-white !border-white/20"
+          className="btn-secondary"
           cargando={descargando === 'ics'}
           onClick={() => descargar('ics', analiticaApi.calendarioIcs)}
         >
@@ -187,7 +187,7 @@ export default function TableroEjecutivo() {
 
       <Tarjeta titulo="Próximos vencimientos" detalle="Clic para abrir la póliza. Descargue el .ics para verlos en Google Calendar u Outlook.">
         {calendario.length === 0 ? (
-          <p className="text-xs text-gray-400">No hay vencimientos próximos.</p>
+          <p className="text-xs text-gray-500">No hay vencimientos próximos.</p>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {calendario.slice(0, 18).map((c) => (

@@ -29,34 +29,34 @@ function colorDeEmpresa(empresa = "") {
 export function CorredorSkeleton() {
   return (
     <div style={{
-      background: "#fff", border: "1.5px solid #E2E8F0",
+      background: "var(--color-papel)", border: "1.5px solid var(--color-linea)",
       borderRadius: 20, overflow: "hidden",
       boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
     }}>
-      <div style={{ height: 4, background: "linear-gradient(90deg,#E2E8F0,#F1F5F9)" }} />
+      <div style={{ height: 4, background: "var(--color-linea)" }} />
       <div style={{ padding: "20px 20px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
         {/* cabecera */}
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-          <div style={{ width: 52, height: 52, borderRadius: 14, background: "#F1F5F9", flexShrink: 0 }} />
+          <div style={{ width: 52, height: 52, borderRadius: 14, background: "var(--color-fondo-2)", flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ height: 15, background: "#F1F5F9", borderRadius: 6, width: "65%", marginBottom: 7 }} />
-            <div style={{ height: 11, background: "#F8FAFC", borderRadius: 6, width: "38%" }} />
+            <div style={{ height: 15, background: "var(--color-fondo-2)", borderRadius: 6, width: "65%", marginBottom: 7 }} />
+            <div style={{ height: 11, background: "var(--color-fondo)", borderRadius: 6, width: "38%" }} />
           </div>
         </div>
         {/* bloque corredor */}
-        <div style={{ height: 78, background: "#F8FAFC", borderRadius: 12 }} />
+        <div style={{ height: 78, background: "var(--color-fondo)", borderRadius: 12 }} />
         {/* barra */}
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 7 }}>
-            <div style={{ height: 10, background: "#F1F5F9", borderRadius: 4, width: "35%" }} />
-            <div style={{ height: 10, background: "#F1F5F9", borderRadius: 4, width: "18%" }} />
+            <div style={{ height: 10, background: "var(--color-fondo-2)", borderRadius: 4, width: "35%" }} />
+            <div style={{ height: 10, background: "var(--color-fondo-2)", borderRadius: 4, width: "18%" }} />
           </div>
-          <div style={{ height: 5, background: "#F1F5F9", borderRadius: 99 }} />
+          <div style={{ height: 5, background: "var(--color-fondo-2)", borderRadius: 99 }} />
         </div>
         {/* botones */}
         <div style={{ display: "flex", gap: 8 }}>
-          <div style={{ flex: 1, height: 36, background: "#F8FAFC", borderRadius: 10, border: "1.5px solid #E2E8F0" }} />
-          <div style={{ flex: 1, height: 36, background: "#E2E8F0", borderRadius: 10 }} />
+          <div style={{ flex: 1, height: 36, background: "var(--color-fondo)", borderRadius: 10, border: "1.5px solid var(--color-linea)" }} />
+          <div style={{ flex: 1, height: 36, background: "var(--color-linea)", borderRadius: 10 }} />
         </div>
       </div>
     </div>
@@ -91,7 +91,7 @@ function PersonaBlock({ etiqueta, nombre, email, telefono, accentColor, borderLe
   return (
     <div style={{
       padding: "11px 14px",
-      background: "#F8FAFC",
+      background: "var(--color-fondo)",
       borderRadius: 12,
       borderLeft: borderLeft ? `3px solid ${accentColor}50` : undefined,
     }}>
@@ -100,11 +100,10 @@ function PersonaBlock({ etiqueta, nombre, email, telefono, accentColor, borderLe
         display: "flex", alignItems: "center", gap: 5,
         marginBottom: 6,
       }}>
-        <User size={10} style={{ color: "#94A3B8", flexShrink: 0 }} />
+        <User size={10} style={{ color: "var(--color-texto-3)", flexShrink: 0 }} />
         <span style={{
-          fontSize: 10, fontWeight: 700, color: "#94A3B8",
-          letterSpacing: "0.07em", textTransform: "uppercase",
-        }}>
+          fontSize: 11, fontWeight: 700, color: "var(--color-texto-3)",
+          }}>
           {etiqueta}
         </span>
       </div>
@@ -112,7 +111,7 @@ function PersonaBlock({ etiqueta, nombre, email, telefono, accentColor, borderLe
       {/* Nombre */}
       <p style={{
         margin: "0 0 7px",
-        fontSize: 13, fontWeight: 600, color: "#1E293B",
+        fontSize: 13, fontWeight: 600, color: "var(--color-tinta-2)",
         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
       }}>
         {nombre}
@@ -154,8 +153,8 @@ export default function CorredorCard({ corredor, onVerPolizas }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        background: "#fff",
-        border: `1.5px solid ${hovered ? color : "#E8EDF2"}`,
+        background: "var(--color-papel)",
+        border: `1.5px solid ${hovered ? color : "var(--color-linea)"}`,
         borderRadius: 20,
         overflow: "hidden",
         transition: "transform 0.22s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.22s ease, border-color 0.18s ease",
@@ -183,7 +182,7 @@ export default function CorredorCard({ corredor, onVerPolizas }) {
           <div style={{
             width: 52, height: 52, borderRadius: 14, flexShrink: 0,
             background: `linear-gradient(145deg, ${color}, ${color}AA)`,
-            color: "#fff", display: "flex", alignItems: "center", justifyContent: "center",
+            color: "var(--color-papel)", display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 22, fontWeight: 800, letterSpacing: -1,
             boxShadow: `0 4px 14px ${color}35`,
           }}>
@@ -194,15 +193,15 @@ export default function CorredorCard({ corredor, onVerPolizas }) {
           <div style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
             <p style={{
               margin: "0 0 3px",
-              fontSize: 14, fontWeight: 700, color: "#0F172A",
+              fontSize: 14, fontWeight: 700, color: "var(--color-tinta)",
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
               lineHeight: 1.3,
             }}>
               {corredor.empresa}
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <Briefcase size={10} style={{ color: "#94A3B8", flexShrink: 0 }} />
-              <span style={{ fontSize: 11, color: "#94A3B8" }}>
+              <Briefcase size={10} style={{ color: "var(--color-texto-3)", flexShrink: 0 }} />
+              <span style={{ fontSize: 11, color: "var(--color-texto-3)" }}>
                 Corredor de seguros
               </span>
             </div>
@@ -211,9 +210,9 @@ export default function CorredorCard({ corredor, onVerPolizas }) {
           {/* Badge "activo" */}
           {corredor.activo !== false && (
             <div style={{
-              flexShrink: 0, fontSize: 10, fontWeight: 600,
-              color: "#059669", background: "#ECFDF5",
-              border: "1px solid #D1FAE5",
+              flexShrink: 0, fontSize: 11, fontWeight: 600,
+              color: "var(--color-ok-2)", background: "var(--color-ok-fondo)",
+              border: "1px solid var(--color-ok-linea)",
               padding: "2px 8px", borderRadius: 99,
               lineHeight: 1.8,
             }}>
@@ -251,13 +250,13 @@ export default function CorredorCard({ corredor, onVerPolizas }) {
             display: "flex", justifyContent: "space-between", alignItems: "baseline",
             marginBottom: 6,
           }}>
-            <span style={{ fontSize: 11, color: "#64748B", fontWeight: 500 }}>Pólizas activas</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#0F172A" }}>
+            <span style={{ fontSize: 11, color: "var(--color-texto-2)", fontWeight: 500 }}>Pólizas activas</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "var(--color-tinta)" }}>
               {activas}
-              <span style={{ fontWeight: 400, color: "#94A3B8", fontSize: 11 }}>&thinsp;/&thinsp;{total}</span>
+              <span style={{ fontWeight: 400, color: "var(--color-texto-3)", fontSize: 11 }}>&thinsp;/&thinsp;{total}</span>
             </span>
           </div>
-          <div style={{ height: 5, borderRadius: 99, background: "#F1F5F9", overflow: "hidden" }}>
+          <div style={{ height: 5, borderRadius: 99, background: "var(--color-fondo-2)", overflow: "hidden" }}>
             <div style={{
               height: "100%", borderRadius: 99,
               background: `linear-gradient(90deg, ${color}, ${color}80)`,
@@ -266,7 +265,7 @@ export default function CorredorCard({ corredor, onVerPolizas }) {
             }} />
           </div>
           {total > 0 && (
-            <p style={{ margin: "4px 0 0", fontSize: 10, color: "#CBD5E1", textAlign: "right" }}>
+            <p style={{ margin: "4px 0 0", fontSize: 11, color: "var(--color-linea-fuerte)", textAlign: "right" }}>
               {pct}% activas
             </p>
           )}
@@ -292,7 +291,7 @@ export default function CorredorCard({ corredor, onVerPolizas }) {
             style={{
               flex: 1, padding: "9px 12px", borderRadius: 10,
               border: "none", background: color,
-              color: "#fff", fontSize: 12, fontWeight: 600,
+              color: "var(--color-papel)", fontSize: 12, fontWeight: 600,
               textDecoration: "none", cursor: "pointer",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
               transition: "filter 0.18s",

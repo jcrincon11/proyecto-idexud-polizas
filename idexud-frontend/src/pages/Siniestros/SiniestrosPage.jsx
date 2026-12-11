@@ -124,7 +124,7 @@ function CambiarEstado({ siniestro, onCerrar, onGuardado }) {
         <div className="flex flex-wrap gap-2">
           {siniestro.transiciones_permitidas.map((t) => (
             <button key={t} type="button" onClick={() => setEstado(t)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${estado === t ? 'border-ud-naranja bg-ud-naranja-50 text-ud-naranja' : 'border-gray-200 text-gray-600'}`}>
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${estado === t ? 'border-ud-naranja bg-ud-naranja-50 text-ud-naranja-fuerte' : 'border-gray-200 text-gray-600'}`}>
               {ESTADOS_SINIESTRO[t].label}
             </button>
           ))}
@@ -194,7 +194,7 @@ export function ListaSiniestros({ polizaId, onResumen }) {
       {datos && datos.items.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-[11px] uppercase tracking-wider text-gray-400">
+            <thead className="bg-gray-50 text-[11px] text-gray-500">
               <tr>
                 <th className="text-left px-4 py-2.5 font-semibold">Póliza</th>
                 <th className="text-left px-4 py-2.5 font-semibold">Descripción</th>
@@ -208,18 +208,18 @@ export function ListaSiniestros({ polizaId, onResumen }) {
               {datos.items.map((s) => (
                 <tr key={s.id} className="align-top">
                   <td className="px-4 py-3">
-                    <Link to={`/polizas/${s.poliza_id}`} className="font-semibold text-gray-800 hover:text-ud-naranja">{s.numero_poliza}</Link>
+                    <Link to={`/polizas/${s.poliza_id}`} className="font-semibold text-gray-800 hover:text-ud-naranja-dark">{s.numero_poliza}</Link>
                     <p className="text-xs text-gray-500">{s.aseguradora}</p>
                   </td>
                   <td className="px-4 py-3 max-w-xs">
                     <p className="text-gray-700 line-clamp-2">{s.descripcion}</p>
-                    {s.numero_radicado && <p className="text-xs text-gray-400">Radicado {s.numero_radicado}</p>}
+                    {s.numero_radicado && <p className="text-xs text-gray-500">Radicado {s.numero_radicado}</p>}
                   </td>
                   <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">
-                    {fecha(s.fecha_reporte)}<br /><span className="text-gray-400">{s.dias_abierto} días</span>
+                    {fecha(s.fecha_reporte)}<br /><span className="text-gray-500">{s.dias_abierto} días</span>
                   </td>
                   <td className="px-4 py-3 text-right text-xs text-gray-700 whitespace-nowrap">
-                    {pesos(s.valor_reclamado)}<br /><span className="text-gray-400">{pesos(s.valor_reconocido)}</span>
+                    {pesos(s.valor_reclamado)}<br /><span className="text-gray-500">{pesos(s.valor_reconocido)}</span>
                   </td>
                   <td className="px-4 py-3">
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ESTADOS_SINIESTRO[s.estado]?.clase}`}>
@@ -228,7 +228,7 @@ export function ListaSiniestros({ polizaId, onResumen }) {
                   </td>
                   <td className="px-4 py-3 text-right">
                     {puedeGestionar && s.transiciones_permitidas.length > 0 && (
-                      <button className="text-xs font-semibold text-ud-naranja hover:underline" onClick={() => setEditando(s)}>
+                      <button className="text-xs font-semibold text-ud-naranja-fuerte hover:underline" onClick={() => setEditando(s)}>
                         Avanzar
                       </button>
                     )}

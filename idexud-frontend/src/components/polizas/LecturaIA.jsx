@@ -60,7 +60,7 @@ export default function LecturaIA({ onAplicar }) {
   const campos = resultado?.campos ?? {};
 
   return (
-    <div className="rounded-xl border border-purple-200 bg-gradient-to-br from-purple-50 to-white p-4">
+    <div className="rounded-xl border border-gray-200 bg-white p-4">
       <div className="flex items-center gap-3">
         <span className="w-9 h-9 rounded-lg bg-purple-600 text-white flex items-center justify-center flex-shrink-0">
           <Sparkles size={17} />
@@ -79,7 +79,7 @@ export default function LecturaIA({ onAplicar }) {
           onClick={() => input.current?.click()}
           className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 disabled:opacity-50"
         >
-          {leyendo ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+          {leyendo ? <Loader2 size={15} className="motion-safe:animate-spin" /> : <Sparkles size={15} />}
           {leyendo ? 'Leyendo…' : 'Subir PDF'}
         </button>
         <input ref={input} type="file" accept=".pdf,image/png,image/jpeg" className="hidden"
@@ -103,7 +103,7 @@ export default function LecturaIA({ onAplicar }) {
                     <span className="font-semibold text-gray-700">{label}:</span>{' '}
                     <span className={c.valor ? 'text-gray-900' : 'text-amber-700'}>{c.valor ? valor : 'no encontrado'}</span>
                     {c.evidencia && (
-                      <span className="block text-gray-400 italic pl-3">
+                      <span className="block text-gray-500 italic pl-3">
                         <Quote size={10} className="inline -mt-0.5 mr-1" />{c.evidencia}
                       </span>
                     )}
@@ -115,7 +115,7 @@ export default function LecturaIA({ onAplicar }) {
                   <span className="font-semibold text-gray-700">Amparos:</span>
                   {resultado.amparos.map((a, i) => (
                     <span key={i} className="block text-gray-600 pl-3">
-                      {a.nombre} · {pesos(a.valor_asegurado)} · {fecha(a.vigencia_desde)} – {fecha(a.vigencia_hasta)}
+                      {a.nombre}: {pesos(a.valor_asegurado)}, del {fecha(a.vigencia_desde)} al {fecha(a.vigencia_hasta)}
                     </span>
                   ))}
                 </li>

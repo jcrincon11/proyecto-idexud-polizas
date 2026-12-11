@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
-import { Search, X, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertTriangle, Landmark, Search, X, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { proyectosApi, siexudApi } from '../../services/api';
 import ProyectoDetailModal from '../../components/proyectos/ProyectoDetailModal';
 import DashboardHeader from '../../components/layout/DashboardHeader';
@@ -25,7 +25,7 @@ function BadgeEstado({ estado }) {
   };
   const cls = map[estado] ?? { bg: 'bg-gray-100', text: 'text-gray-600' };
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase ${cls.bg} ${cls.text}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${cls.bg} ${cls.text}`}>
       {estado ?? '—'}
     </span>
   );
@@ -91,7 +91,7 @@ export default function ProyectosList() {
       const hayExito   = (data.creados + data.actualizados) > 0;
 
       if (status === 207 || (!hayExito && hayErrores)) {
-        const detalle = data.primera_excepcion ? ` — ${data.primera_excepcion}` : '';
+        const detalle = data.primera_excepcion ? `. Detalle: ${data.primera_excepcion}` : '';
         setBannerSync({ tipo: 'error', texto: `Sincronización con errores: ${data.errores} proyectos fallaron.${detalle}` });
       } else {
         setBannerSync({
@@ -126,22 +126,22 @@ export default function ProyectosList() {
     <div className="space-y-5 animate-fade-in">
       <DashboardHeader
         title="Proyectos SIEXUD"
-        subtitle="Contratos y proyectos sincronizados desde la fuente institucional OFEX — Universidad Distrital."
+        subtitle="Contratos y proyectos sincronizados desde OFEX, la fuente institucional de la Universidad Distrital."
         breadcrumb="IDEXUD · Proyectos SIEXUD"
         accent="#22C55E"
         accent2="#0EA5E9"
         stats={[
-          { label: 'TOTAL',         value: loading ? null : total,        desc: 'Proyectos en SIEXUD'   },
-          { label: 'EN EJECUCIÓN',  value: loading ? null : enEjecucion,  desc: 'Contratos activos (pág. actual)' },
-          { label: 'PÁGINA',        value: loading ? null : paginasTotales, desc: 'Páginas de resultados' },
+          { label: 'Total',         value: loading ? null : total,        desc: 'Proyectos en SIEXUD'   },
+          { label: 'En ejecución',  value: loading ? null : enEjecucion,  desc: 'Contratos activos (pág. actual)' },
+          { label: 'Página',        value: loading ? null : paginasTotales, desc: 'Páginas de resultados' },
         ]}
       >
         <button
           onClick={handleSincronizar}
           disabled={sincronizando}
-          className="flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-medium border border-white/25 text-white/80 bg-white/10 hover:bg-white/20 disabled:opacity-50 transition-colors"
+          className="btn-secondary h-9"
         >
-          <RefreshCw size={13} className={sincronizando ? 'animate-spin' : ''} />
+          <RefreshCw size={13} className={sincronizando ? 'motion-safe:animate-spin' : ''} />
           {sincronizando ? 'Sincronizando…' : 'Sincronizar SIEXUD'}
         </button>
       </DashboardHeader>
@@ -178,7 +178,7 @@ export default function ProyectosList() {
               {busqueda && (
                 <button
                   onClick={() => setBusqueda('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
                 >
                   <X size={13} />
                 </button>
@@ -221,7 +221,7 @@ export default function ProyectosList() {
             {hayFiltros ? (
               <button
                 onClick={limpiarFiltros}
-                className="text-xs text-ud-naranja hover:underline font-medium"
+                className="text-xs text-ud-naranja-fuerte hover:underline font-medium"
               >
                 Limpiar filtros
               </button>
@@ -237,10 +237,10 @@ export default function ProyectosList() {
         {/* ── Banner de error de carga ─────────────────────────────────── */}
         {error && !loading && (
           <div className="mx-5 mt-4 flex items-start gap-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200">
-            <span className="text-red-500 flex-shrink-0">⚠️</span>
+            <AlertTriangle size={18} className="text-red-600 flex-shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-sm text-red-700">No se pudieron cargar los proyectos</p>
-              <p className="text-xs text-red-500 mt-0.5">{error}</p>
+              <p className="text-xs text-red-700 mt-0.5">{error}</p>
             </div>
             <button
               onClick={() => cargar(pagina)}
@@ -259,7 +259,7 @@ export default function ProyectosList() {
                 {['N° / Código', 'Nombre del Proyecto', 'Entidad Contratante', 'Estado', 'Región', 'Vigente Hasta', 'Valor Vigente'].map((col) => (
                   <th
                     key={col}
-                    className="px-4 py-3 text-left text-[10px] font-semibold text-ud-gris-claro uppercase tracking-wider"
+                    className="px-4 py-3 text-left text-[11px] font-semibold text-ud-gris-claro"
                   >
                     {col}
                   </th>
@@ -270,7 +270,7 @@ export default function ProyectosList() {
 
               {/* Skeleton de carga */}
               {loading && Array.from({ length: 8 }).map((_, i) => (
-                <tr key={i} className="animate-pulse">
+                <tr key={i} className="motion-safe:animate-pulse">
                   <td className="px-4 py-3.5"><div className="h-3.5 bg-gray-100 rounded w-20 mb-1" /><div className="h-2.5 bg-gray-50 rounded w-16" /></td>
                   <td className="px-4 py-3.5"><div className="h-3.5 bg-gray-100 rounded w-52" /></td>
                   <td className="px-4 py-3.5"><div className="h-3.5 bg-gray-100 rounded w-36" /></td>
@@ -285,18 +285,18 @@ export default function ProyectosList() {
               {!loading && !error && proyectos.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-16 text-center">
-                    <div className="text-4xl mb-3">🏛️</div>
+                    <Landmark size={32} className="mx-auto mb-3 text-gray-500" aria-hidden="true" />
                     <p className="font-semibold text-ud-gris text-sm">
                       {hayFiltros ? 'No se encontraron proyectos con esos filtros' : 'No hay proyectos sincronizados'}
                     </p>
                     <p className="text-xs text-ud-gris-claro mt-1">
                       {hayFiltros ? (
                         <>Intenta con otros criterios o{' '}
-                          <button onClick={limpiarFiltros} className="text-ud-naranja hover:underline font-medium">limpia los filtros</button>
+                          <button onClick={limpiarFiltros} className="text-ud-naranja-fuerte hover:underline font-medium">limpia los filtros</button>
                         </>
                       ) : (
                         <>Haz clic en{' '}
-                          <button onClick={handleSincronizar} className="text-ud-naranja hover:underline font-medium">"Sincronizar"</button>
+                          <button onClick={handleSincronizar} className="text-ud-naranja-fuerte hover:underline font-medium">"Sincronizar"</button>
                           {' '}para importar los proyectos del SIEXUD.
                         </>
                       )}
@@ -313,47 +313,47 @@ export default function ProyectosList() {
                   className="group hover:bg-ud-naranja-50/30 transition-colors cursor-pointer"
                 >
                   <td className="px-4 py-3.5">
-                    <p className="font-semibold text-xs text-ud-gris tabular-nums group-hover:text-ud-naranja transition-colors">
+                    <p className="font-semibold text-xs text-ud-gris tabular-nums group-hover:text-ud-naranja-dark transition-colors">
                       #{p.numero_interno}
                     </p>
                     {p.codigo_contable && (
-                      <p className="text-[10px] text-ud-gris-claro font-mono">{p.codigo_contable}</p>
+                      <p className="text-[11px] text-ud-gris-claro font-mono">{p.codigo_contable}</p>
                     )}
                     {p.numero_externo && (
-                      <p className="text-[10px] text-ud-gris-claro truncate max-w-[110px]" title={p.numero_externo}>
+                      <p className="text-[11px] text-ud-gris-claro truncate max-w-[110px]" title={p.numero_externo}>
                         {p.numero_externo}
                       </p>
                     )}
                   </td>
                   <td className="px-4 py-3.5 max-w-[280px]">
-                    <p className="text-sm text-ud-gris leading-snug line-clamp-2 group-hover:text-ud-naranja transition-colors" title={p.nombre}>
+                    <p className="text-sm text-ud-gris leading-snug line-clamp-2 group-hover:text-ud-naranja-dark transition-colors" title={p.nombre}>
                       {p.nombre}
                     </p>
-                    {p.anio && <span className="text-[10px] text-ud-gris-claro">{p.anio}</span>}
+                    {p.anio && <span className="text-[11px] text-ud-gris-claro">{p.anio}</span>}
                   </td>
                   <td className="px-4 py-3.5 max-w-[200px]">
                     <p className="text-xs text-ud-gris leading-snug line-clamp-2" title={p.entidad_contratante}>
-                      {p.entidad_contratante ?? <span className="text-gray-300">N/A</span>}
+                      {p.entidad_contratante ?? <span className="text-gray-500">N/A</span>}
                     </p>
                   </td>
                   <td className="px-4 py-3.5">
                     <BadgeEstado estado={p.estado} />
                     {p.prorrogado && (
                       <div className="mt-1">
-                        <span className="text-[9px] font-semibold text-orange-500 bg-orange-50 px-1.5 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded-full">
                           +{p.num_prorrogas}P
                         </span>
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-3.5 text-xs text-ud-gris">
-                    {p.region_impactada ?? <span className="text-gray-300">—</span>}
+                    {p.region_impactada ?? <span className="text-gray-500">Sin dato</span>}
                   </td>
                   <td className="px-4 py-3.5 text-xs text-ud-gris tabular-nums">
-                    {p.fecha_fin_vigente ?? <span className="text-gray-300">—</span>}
+                    {p.fecha_fin_vigente ?? <span className="text-gray-500">Sin dato</span>}
                   </td>
                   <td className="px-4 py-3.5 text-sm font-semibold text-ud-gris tabular-nums">
-                    {formatCOP(p.valor_vigente) ?? <span className="font-normal text-gray-300">—</span>}
+                    {formatCOP(p.valor_vigente) ?? <span className="font-normal text-gray-500">Sin dato</span>}
                   </td>
                 </tr>
               ))}

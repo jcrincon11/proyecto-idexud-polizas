@@ -6,8 +6,8 @@ import { Loader2, Inbox, AlertTriangle } from 'lucide-react';
 
 export function Cargando({ texto = 'Cargando…', alto = 'h-48' }) {
   return (
-    <div className={`flex items-center justify-center gap-2 text-sm text-gray-400 ${alto}`}>
-      <Loader2 size={18} className="animate-spin" /> {texto}
+    <div className={`flex items-center justify-center gap-2 text-sm text-gray-500 ${alto}`}>
+      <Loader2 size={18} className="motion-safe:animate-spin" /> {texto}
     </div>
   );
 }
@@ -15,9 +15,9 @@ export function Cargando({ texto = 'Cargando…', alto = 'h-48' }) {
 export function Vacio({ titulo = 'Sin resultados', texto, icono: Icono = Inbox, children }) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-14 px-6 gap-2">
-      <Icono size={28} className="text-gray-300" />
+      <Icono size={28} className="text-gray-500" />
       <p className="text-sm font-semibold text-gray-600">{titulo}</p>
-      {texto && <p className="text-xs text-gray-400 max-w-sm">{texto}</p>}
+      {texto && <p className="text-xs text-gray-500 max-w-sm">{texto}</p>}
       {children}
     </div>
   );
@@ -26,7 +26,7 @@ export function Vacio({ titulo = 'Sin resultados', texto, icono: Icono = Inbox, 
 export function ErrorCaja({ mensaje, onReintentar }) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-12 gap-3">
-      <AlertTriangle size={24} className="text-red-400" />
+      <AlertTriangle size={24} className="text-red-700" />
       <p className="text-sm text-red-700">{mensaje ?? 'No se pudo cargar la información.'}</p>
       {onReintentar && (
         <button className="btn-secondary" onClick={onReintentar}>Reintentar</button>
@@ -45,7 +45,7 @@ export function Metrica({ titulo, valor, detalle, icono: Icono, color = '#CC6628
         </span>
       )}
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{titulo}</p>
+        <p className="text-[11px] font-semibold text-gray-500">{titulo}</p>
         <p className="text-xl font-bold text-gray-900 leading-tight mt-0.5 truncate">{valor ?? '—'}</p>
         {detalle && <p className="text-xs text-gray-500 mt-0.5">{detalle}</p>}
       </div>
@@ -89,7 +89,7 @@ export function NivelRiesgo({ nivel, puntaje }) {
 export function BotonCarga({ cargando, children, className = 'btn-primary', ...props }) {
   return (
     <button className={className} disabled={cargando || props.disabled} {...props}>
-      {cargando && <Loader2 size={15} className="animate-spin" />}
+      {cargando && <Loader2 size={15} className="motion-safe:animate-spin" />}
       {children}
     </button>
   );
@@ -106,7 +106,7 @@ export function Modal({ titulo, subtitulo, onCerrar, children, ancho = 'max-w-lg
             <h2 className="text-lg font-bold text-gray-900">{titulo}</h2>
             {subtitulo && <p className="text-xs text-gray-500 mt-0.5">{subtitulo}</p>}
           </div>
-          <button onClick={onCerrar} className="text-gray-400 hover:text-gray-700 text-xl leading-none" aria-label="Cerrar">×</button>
+          <button onClick={onCerrar} className="text-gray-500 hover:text-gray-700 text-xl leading-none" aria-label="Cerrar">×</button>
         </div>
         <div className="p-6">{children}</div>
       </div>

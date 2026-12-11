@@ -15,6 +15,7 @@ export default {
       colors: {
         // Paleta primaria
         "ud-naranja":      "#CC6628",   // Color corporativo principal UD
+        "ud-naranja-fuerte":"#B3561F",  // Relleno de botones con texto blanco (4,9:1; el #CC6628 da 3,8:1)
         "ud-naranja-dark": "#A8501A",   // Hover / pressed
         "ud-naranja-light":"#E8884A",   // Tints suaves
         "ud-naranja-50":   "#FDF3EC",   // Fondos muy suaves
@@ -25,20 +26,21 @@ export default {
 
         // Grises institucionales
         "ud-gris":         "#595959",   // Texto principal
-        "ud-gris-claro":   "#A6A6A6",   // Texto secundario / bordes
+        "ud-gris-claro":   "#6E6E6E",   // Texto secundario (antes #A6A6A6: 2,4:1, ilegible)
+        "ud-borde-campo":  "#8C8C8C",   // Borde de campos de formulario (3,4:1)
         "ud-gris-50":      "#F7F7F7",   // Fondos de página
         "ud-gris-100":     "#EFEFEF",   // Fondos de tarjeta
         "ud-gris-800":     "#2E2E2E",   // Sidebar oscuro
         "ud-gris-900":     "#1A1A1A",   // Sidebar más oscuro (hover)
 
         // Estados semáforo (para badges de pólizas)
-        "estado-activa":     "#16a34a",
+        "estado-activa":     "#15803d",
         "estado-activa-bg":  "#f0fdf4",
-        "estado-vencer":     "#d97706",
+        "estado-vencer":     "#b45309",
         "estado-vencer-bg":  "#fffbeb",
-        "estado-vencida":    "#dc2626",
+        "estado-vencida":    "#b91c1c",
         "estado-vencida-bg": "#fef2f2",
-        "estado-borrador":   "#6b7280",
+        "estado-borrador":   "#4b5563",
         "estado-borrador-bg":"#f9fafb",
         "estado-renovada":   "#2563eb",
         "estado-renovada-bg":"#eff6ff",

@@ -29,7 +29,7 @@ function Factores({ factores, pesos }) {
             <div className="h-1.5 rounded-full bg-gray-100">
               <div className="h-1.5 rounded-full bg-ud-gris" style={{ width: `${Math.max(3, v)}%` }} />
             </div>
-            <p className="text-[9px] text-gray-400 mt-0.5 truncate">{label}</p>
+            <p className="text-[11px] text-gray-500 mt-0.5 truncate">{label}</p>
           </div>
         );
       })}
@@ -72,7 +72,7 @@ export default function RiesgoPage() {
           </button>
         ))}
         {datos && (
-          <p className="ml-auto self-center text-xs text-gray-400 flex items-center gap-1">
+          <p className="ml-auto self-center text-xs text-gray-500 flex items-center gap-1">
             <Info size={12} /> Pesos: {Object.entries(datos.pesos).map(([k, v]) => `${FACTORES[k] ?? k} ${v} %`).join(' · ')}
           </p>
         )}
@@ -87,10 +87,10 @@ export default function RiesgoPage() {
             <ul className="divide-y divide-gray-50">
               {datos.polizas.map((p, i) => (
                 <li key={p.poliza_id} className="flex flex-wrap items-center gap-4 px-4 py-3">
-                  <span className="w-6 text-xs font-bold text-gray-300">{i + 1}</span>
+                  <span className="w-6 text-xs font-bold text-gray-500">{i + 1}</span>
                   <NivelRiesgo nivel={p.nivel} puntaje={p.puntaje} />
                   <div className="flex-1 min-w-[260px]">
-                    <Link to={`/polizas/${p.poliza_id}`} className="text-sm font-semibold text-gray-800 hover:text-ud-naranja">
+                    <Link to={`/polizas/${p.poliza_id}`} className="text-sm font-semibold text-gray-800 hover:text-ud-naranja-dark">
                       {p.numero_poliza}
                     </Link>
                     <span className="text-xs text-gray-500"> · {tipoPoliza(p.tipo)} · {pesosCorto(p.valor_asegurado)}</span>
@@ -113,7 +113,7 @@ export default function RiesgoPage() {
             <ul className="divide-y divide-gray-50">
               {datos.proyectos.map((p, i) => (
                 <li key={p.proyecto_siexud_id} className="flex items-center gap-4 px-4 py-3">
-                  <span className="w-6 text-xs font-bold text-gray-300">{i + 1}</span>
+                  <span className="w-6 text-xs font-bold text-gray-500">{i + 1}</span>
                   <NivelRiesgo nivel={p.nivel} puntaje={p.puntaje} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-gray-800 truncate">{p.proyecto}</p>

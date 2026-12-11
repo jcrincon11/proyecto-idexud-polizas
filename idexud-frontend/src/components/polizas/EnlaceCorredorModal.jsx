@@ -47,7 +47,7 @@ export default function EnlaceCorredorModal({ poliza, onCerrar }) {
         <form onSubmit={crear} className="space-y-3">
           <p className="text-sm text-gray-600">
             Corredor: <b>{poliza.corredor?.nombre_corredor ?? poliza.corredor?.empresa ?? 'sin asignar'}</b>
-            {poliza.corredor?.email_principal && <span className="text-gray-400"> ({poliza.corredor.email_principal})</span>}
+            {poliza.corredor?.email_principal && <span className="text-gray-500"> ({poliza.corredor.email_principal})</span>}
           </p>
           <label className="block">
             <span className="ud-label">Vigencia del enlace (días)</span>

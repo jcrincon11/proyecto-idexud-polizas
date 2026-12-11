@@ -18,22 +18,22 @@ function EstadoVacio({ busqueda }) {
     }}>
       <div style={{
         width: 72, height: 72, borderRadius: 20,
-        background: "#F8FAFC", border: "1.5px solid #E2E8F0",
+        background: "var(--color-fondo)", border: "1.5px solid var(--color-linea)",
         display: "flex", alignItems: "center", justifyContent: "center",
         marginBottom: 4,
       }}>
         {esBusqueda
-          ? <Search size={30} style={{ color: "#CBD5E1" }} />
-          : <Users size={30} style={{ color: "#CBD5E1" }} />
+          ? <Search size={30} style={{ color: "var(--color-linea-fuerte)" }} />
+          : <Users size={30} style={{ color: "var(--color-linea-fuerte)" }} />
         }
       </div>
-      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#475569" }}>
+      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--color-texto-2)" }}>
         {esBusqueda ? "Sin resultados" : "No hay corredores registrados"}
       </p>
-      <p style={{ margin: 0, fontSize: 13, color: "#94A3B8", textAlign: "center", maxWidth: 320 }}>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--color-texto-3)", textAlign: "center", maxWidth: 320 }}>
         {esBusqueda
-          ? <>No se encontraron corredores para <strong style={{ color: "#64748B" }}>"{busqueda}"</strong>. Prueba con otro término.</>
-          : <>Ejecuta <code style={{ fontFamily: "monospace", background: "#F1F5F9", padding: "1px 6px", borderRadius: 5, fontSize: 12 }}>python -m scripts.seed_corredores</code> en el backend para cargar los 5 corredores reales.</>
+          ? <>No se encontraron corredores para <strong style={{ color: "var(--color-texto-2)" }}>"{busqueda}"</strong>. Prueba con otro término.</>
+          : <>Ejecuta <code style={{ fontFamily: "monospace", background: "var(--color-fondo-2)", padding: "1px 6px", borderRadius: 5, fontSize: 12 }}>python -m scripts.seed_corredores</code> en el backend para cargar los 5 corredores reales.</>
         }
       </p>
     </div>
@@ -45,16 +45,16 @@ function BannerError({ mensaje }) {
   return (
     <div style={{
       display: "flex", alignItems: "flex-start", gap: 12,
-      padding: "14px 18px", background: "#FEF2F2",
-      border: "1px solid #FECACA", borderRadius: 14,
+      padding: "14px 18px", background: "var(--color-peligro-fondo)",
+      border: "1px solid var(--color-peligro-linea)", borderRadius: 14,
       marginBottom: 24,
     }}>
-      <AlertTriangle size={16} style={{ color: "#DC2626", marginTop: 1, flexShrink: 0 }} />
+      <AlertTriangle size={16} style={{ color: "var(--color-peligro)", marginTop: 1, flexShrink: 0 }} />
       <div>
-        <p style={{ margin: "0 0 2px", fontSize: 13, fontWeight: 600, color: "#991B1B" }}>
+        <p style={{ margin: "0 0 2px", fontSize: 13, fontWeight: 600, color: "var(--color-peligro-2)" }}>
           Error al cargar corredores
         </p>
-        <p style={{ margin: 0, fontSize: 12, color: "#DC2626" }}>{mensaje}</p>
+        <p style={{ margin: 0, fontSize: 12, color: "var(--color-peligro)" }}>{mensaje}</p>
       </div>
     </div>
   );
@@ -93,25 +93,25 @@ function FormCorredor({ onCerrar, onCreado }) {
 
   const inputSt = {
     width: "100%", padding: "9px 11px",
-    border: "1.5px solid #E2E8F0", borderRadius: "9px",
-    fontSize: "13px", color: "#0F172A", background: "#fff",
+    border: "1.5px solid var(--color-linea)", borderRadius: "9px",
+    fontSize: "13px", color: "var(--color-tinta)", background: "var(--color-papel)",
     outline: "none", boxSizing: "border-box",
   };
-  const labelSt = { display: "block", fontSize: "11px", fontWeight: 600, color: "#64748B", marginBottom: "5px", textTransform: "uppercase", letterSpacing: "0.05em" };
+  const labelSt = { display: "block", fontSize: "11px", fontWeight: 600, color: "var(--color-texto-2)", marginBottom: "5px", };
 
   return (
     <div
       onClick={onCerrar}
       style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(11,25,41,0.7)", backdropFilter: "blur(5px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}
     >
-      <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderRadius: "18px", width: "100%", maxWidth: "520px", boxShadow: "0 32px 64px rgba(0,0,0,0.2)", overflow: "hidden" }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: "var(--color-papel)", borderRadius: "18px", width: "100%", maxWidth: "520px", boxShadow: "0 32px 64px rgba(0,0,0,0.2)", overflow: "hidden" }}>
         {/* Header */}
-        <div style={{ padding: "20px 24px", background: "#0F172A", color: "#fff", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ padding: "20px 24px", background: "var(--color-tinta)", color: "var(--color-papel)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <p style={{ margin: 0, fontSize: "11px", opacity: 0.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Nuevo registro</p>
+            <p style={{ margin: 0, fontSize: "11px", opacity: 0.5, fontWeight: 600, }}>Nuevo registro</p>
             <h2 style={{ margin: 0, fontSize: "19px", fontWeight: 700 }}>Registrar Corredor</h2>
           </div>
-          <button onClick={onCerrar} style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", opacity: 0.6, padding: "4px" }}><X size={18} /></button>
+          <button onClick={onCerrar} style={{ background: "none", border: "none", color: "var(--color-papel)", cursor: "pointer", opacity: 0.6, padding: "4px" }}><X size={18} /></button>
         </div>
         {/* Campos */}
         <div style={{ padding: "20px 24px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
@@ -142,14 +142,14 @@ function FormCorredor({ onCerrar, onCreado }) {
         </div>
         {/* Error */}
         {errorApi && (
-          <div style={{ margin: "0 24px 8px", padding: "10px 14px", borderRadius: "10px", background: "#FEF2F2", border: "1px solid #FECACA", fontSize: "12px", color: "#DC2626" }}>
+          <div style={{ margin: "0 24px 8px", padding: "10px 14px", borderRadius: "10px", background: "var(--color-peligro-fondo)", border: "1px solid var(--color-peligro-linea)", fontSize: "12px", color: "var(--color-peligro)" }}>
             {errorApi}
           </div>
         )}
         {/* Footer */}
         <div style={{ padding: "12px 24px 20px", display: "flex", gap: "10px", justifyContent: "flex-end" }}>
-          <button onClick={onCerrar} style={{ padding: "9px 18px", border: "1.5px solid #E2E8F0", borderRadius: "9px", background: "#fff", color: "#64748B", fontSize: "13px", fontWeight: 500, cursor: "pointer" }}>Cancelar</button>
-          <button onClick={handleGuardar} disabled={guardando || !puedeGuardar} style={{ padding: "9px 22px", border: "none", borderRadius: "9px", background: guardando || !puedeGuardar ? "#94A3B8" : "#0F172A", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: guardando || !puedeGuardar ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 7 }}>
+          <button onClick={onCerrar} style={{ padding: "9px 18px", border: "1.5px solid var(--color-linea)", borderRadius: "9px", background: "var(--color-papel)", color: "var(--color-texto-2)", fontSize: "13px", fontWeight: 500, cursor: "pointer" }}>Cancelar</button>
+          <button onClick={handleGuardar} disabled={guardando || !puedeGuardar} style={{ padding: "9px 22px", border: "none", borderRadius: "9px", background: guardando || !puedeGuardar ? "var(--color-texto-3)" : "var(--color-tinta)", color: "var(--color-papel)", fontSize: "13px", fontWeight: 600, cursor: guardando || !puedeGuardar ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 7 }}>
             {guardando && <Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} />}
             {guardando ? "Guardando…" : "Registrar corredor"}
           </button>
@@ -195,11 +195,11 @@ function PolizasModal({ corredor, onCerrar }) {
   const COL = {
     ACTIVA:             { bg: "#D1FAE5", text: "#065F46" },
     POR_VENCER:         { bg: "#FEF3C7", text: "#92400E" },
-    VENCIDA:            { bg: "#FEE2E2", text: "#991B1B" },
-    BORRADOR:           { bg: "#F1F5F9", text: "#475569" },
+    VENCIDA:            { bg: "#FEE2E2", text: "var(--color-peligro-2)" },
+    BORRADOR:           { bg: "var(--color-fondo-2)", text: "var(--color-texto-2)" },
     PENDIENTE_REVISION: { bg: "#DBEAFE", text: "#1D4ED8" },
     RENOVADA:           { bg: "#EDE9FE", text: "#5B21B6" },
-    ANULADA:            { bg: "#F1F5F9", text: "#6B7280" },
+    ANULADA:            { bg: "var(--color-fondo-2)", text: "#6B7280" },
   };
 
   return (
@@ -213,34 +213,34 @@ function PolizasModal({ corredor, onCerrar }) {
       }}
     >
       <div style={{
-        background: "#fff", borderRadius: 20, width: "100%", maxWidth: 640,
+        background: "var(--color-papel)", borderRadius: 20, width: "100%", maxWidth: 640,
         maxHeight: "80vh", display: "flex", flexDirection: "column",
         boxShadow: "0 40px 80px rgba(0,0,0,0.28)", overflow: "hidden",
       }}>
         {/* Header */}
         <div style={{
-          padding: "22px 28px 18px", borderBottom: "1px solid #E2E8F0",
+          padding: "22px 28px 18px", borderBottom: "1px solid var(--color-linea)",
           display: "flex", alignItems: "center", gap: 14, flexShrink: 0,
         }}>
           <div style={{
             width: 42, height: 42, borderRadius: 12, flexShrink: 0,
-            background: "#0F172A", color: "#fff",
+            background: "var(--color-tinta)", color: "var(--color-papel)",
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 18, fontWeight: 800,
           }}>
             {corredor.empresa.charAt(0).toUpperCase()}
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 10, color: "#94A3B8", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>
+            <div style={{ fontSize: 11, color: "var(--color-texto-3)", fontWeight: 600, }}>
               Pólizas vinculadas {!cargando && `· ${polizas.length}`}
             </div>
-            <h2 style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 700, color: "#0F172A" }}>
+            <h2 style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 700, color: "var(--color-tinta)" }}>
               {corredor.empresa}
             </h2>
           </div>
           <button
             onClick={onCerrar}
-            style={{ width: 30, height: 30, border: "1px solid #E2E8F0", borderRadius: 7, background: "none", cursor: "pointer", color: "#64748B", display: "flex", alignItems: "center", justifyContent: "center" }}
+            style={{ width: 30, height: 30, border: "1px solid var(--color-linea)", borderRadius: 7, background: "none", cursor: "pointer", color: "var(--color-texto-2)", display: "flex", alignItems: "center", justifyContent: "center" }}
           >
             <X size={14} />
           </button>
@@ -251,13 +251,13 @@ function PolizasModal({ corredor, onCerrar }) {
           {cargando ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {[1, 2, 3].map(i => (
-                <div key={i} style={{ height: 68, borderRadius: 12, background: "#F1F5F9" }} />
+                <div key={i} style={{ height: 68, borderRadius: 12, background: "var(--color-fondo-2)" }} />
               ))}
             </div>
           ) : error ? (
-            <div style={{ textAlign: "center", padding: 40, color: "#DC2626", fontSize: 14 }}>{error}</div>
+            <div style={{ textAlign: "center", padding: 40, color: "var(--color-peligro)", fontSize: 14 }}>{error}</div>
           ) : polizas.length === 0 ? (
-            <div style={{ textAlign: "center", padding: 40, color: "#94A3B8", fontSize: 15 }}>
+            <div style={{ textAlign: "center", padding: 40, color: "var(--color-texto-3)", fontSize: 15 }}>
               No hay pólizas vinculadas a este corredor.
             </div>
           ) : (
@@ -267,28 +267,28 @@ function PolizasModal({ corredor, onCerrar }) {
                 return (
                   <div
                     key={p.id}
-                    style={{ padding: "14px 16px", borderRadius: 11, border: "1.5px solid #E2E8F0", display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center", transition: "border-color 0.15s" }}
-                    onMouseEnter={e => e.currentTarget.style.borderColor = "#0F172A"}
-                    onMouseLeave={e => e.currentTarget.style.borderColor = "#E2E8F0"}
+                    style={{ padding: "14px 16px", borderRadius: 11, border: "1.5px solid var(--color-linea)", display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center", transition: "border-color 0.15s" }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = "var(--color-tinta)"}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = "var(--color-linea)"}
                   >
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: "#0F172A", fontFamily: "monospace" }}>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-tinta)", fontFamily: "monospace" }}>
                           {p.numero_poliza || "Sin número"}
                         </span>
-                        <span style={{ padding: "2px 7px", borderRadius: 99, background: c.bg, color: c.text, fontSize: 10, fontWeight: 700 }}>
+                        <span style={{ padding: "2px 7px", borderRadius: 99, background: c.bg, color: c.text, fontSize: 11, fontWeight: 700 }}>
                           {p.estado}
                         </span>
                       </div>
-                      <div style={{ fontSize: 12, color: "#64748B" }}>
+                      <div style={{ fontSize: 12, color: "var(--color-texto-2)" }}>
                         {p.numero_contrato || p.objeto_contrato || "—"}
                       </div>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#0F172A" }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--color-tinta)" }}>
                         {p.valor_asegurado_fmt || "—"}
                       </div>
-                      <div style={{ fontSize: 11, color: "#94A3B8" }}>
+                      <div style={{ fontSize: 11, color: "var(--color-texto-3)" }}>
                         Hasta {p.vigencia_hasta || "—"}
                       </div>
                     </div>
@@ -300,10 +300,10 @@ function PolizasModal({ corredor, onCerrar }) {
         </div>
 
         {/* Footer */}
-        <div style={{ padding: "14px 28px 20px", borderTop: "1px solid #E2E8F0", display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
+        <div style={{ padding: "14px 28px 20px", borderTop: "1px solid var(--color-linea)", display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
           <button
             onClick={onCerrar}
-            style={{ padding: "8px 18px", border: "1.5px solid #E2E8F0", borderRadius: 9, background: "#fff", color: "#64748B", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
+            style={{ padding: "8px 18px", border: "1.5px solid var(--color-linea)", borderRadius: 9, background: "var(--color-papel)", color: "var(--color-texto-2)", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
           >
             Cerrar
           </button>
@@ -368,13 +368,13 @@ export default function CorredoresList() {
         accent="#8B5CF6"
         accent2="#6366F1"
         stats={[
-          { label: 'CORREDORES',    value: loading ? null : corredores.length, desc: 'Intermediarios registrados' },
-          { label: 'PÓLIZAS ACTIVAS', value: loading ? null : totalActivas,    desc: 'Pólizas gestionadas'        },
+          { label: 'Corredores',    value: loading ? null : corredores.length, desc: 'Intermediarios registrados' },
+          { label: 'Pólizas activas', value: loading ? null : totalActivas,    desc: 'Pólizas gestionadas'        },
         ]}
       >
         <button
           onClick={() => setModalCrear(true)}
-          className="flex items-center gap-2 px-4 h-9 rounded-lg text-sm font-semibold border border-white/25 text-white bg-white/10 hover:bg-white/20 transition-colors"
+          className="btn-primary h-9"
         >
           <Plus size={16} />
           Nuevo corredor
@@ -393,7 +393,7 @@ export default function CorredoresList() {
               size={14}
               style={{
                 position: "absolute", left: 13, top: "50%",
-                transform: "translateY(-50%)", color: "#94A3B8",
+                transform: "translateY(-50%)", color: "var(--color-texto-3)",
                 pointerEvents: "none",
               }}
             />
@@ -403,13 +403,13 @@ export default function CorredoresList() {
               placeholder="Buscar por empresa, corredor o email…"
               style={{
                 width: "100%", padding: "10px 14px 10px 36px",
-                border: "1.5px solid #E2E8F0", borderRadius: 10,
-                fontSize: 13, color: "#0F172A", background: "#fff",
+                border: "1.5px solid var(--color-linea)", borderRadius: 10,
+                fontSize: 13, color: "var(--color-tinta)", background: "var(--color-papel)",
                 outline: "none", boxSizing: "border-box",
                 transition: "border-color 0.15s",
               }}
-              onFocus={(e) => { e.target.style.borderColor = "#94A3B8"; }}
-              onBlur={(e)  => { e.target.style.borderColor = "#E2E8F0"; }}
+              onFocus={(e) => { e.target.style.borderColor = "var(--color-texto-3)"; }}
+              onBlur={(e)  => { e.target.style.borderColor = "var(--color-linea)"; }}
             />
           </div>
 
@@ -419,7 +419,7 @@ export default function CorredoresList() {
               size={13}
               style={{
                 position: "absolute", left: 11, top: "50%",
-                transform: "translateY(-50%)", color: "#94A3B8",
+                transform: "translateY(-50%)", color: "var(--color-texto-3)",
                 pointerEvents: "none",
               }}
             />
@@ -428,8 +428,8 @@ export default function CorredoresList() {
               onChange={(e) => setOrdenar(e.target.value)}
               style={{
                 padding: "10px 36px 10px 30px",
-                border: "1.5px solid #E2E8F0", borderRadius: 10,
-                fontSize: 13, color: "#475569", background: "#fff",
+                border: "1.5px solid var(--color-linea)", borderRadius: 10,
+                fontSize: 13, color: "var(--color-texto-2)", background: "var(--color-papel)",
                 cursor: "pointer", outline: "none", appearance: "none",
                 backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
                 backgroundRepeat: "no-repeat",
@@ -437,7 +437,7 @@ export default function CorredoresList() {
               }}
             >
               <option value="activas">Más pólizas activas</option>
-              <option value="nombre">Empresa A → Z</option>
+              <option value="nombre">Empresa, de la A a la Z</option>
             </select>
           </div>
         </div>

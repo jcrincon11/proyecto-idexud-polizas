@@ -16,9 +16,9 @@ import { KEYCLOAK_ENABLED, sesion } from '../services/api';
 function PantallaCarga() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 gap-4">
-      <div className="w-12 h-12 border-4 border-[#CC6628] border-t-transparent rounded-full animate-spin" />
+      <div className="w-12 h-12 border-4 border-ud-naranja border-t-transparent rounded-full motion-safe:animate-spin" />
       <p className="text-sm text-gray-500 font-medium">Verificando sesión institucional…</p>
-      <p className="text-xs text-gray-300">Universidad Distrital Francisco José de Caldas</p>
+      <p className="text-xs text-gray-500">Universidad Distrital Francisco José de Caldas</p>
     </div>
   );
 }
@@ -27,7 +27,7 @@ function PantallaError({ onReintentar }) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 gap-4">
       <p className="text-sm font-semibold text-red-700">No se pudo conectar con el servidor de autenticación</p>
-      <p className="text-xs text-gray-400 max-w-xs text-center">
+      <p className="text-xs text-gray-500 max-w-xs text-center">
         Verifique que Keycloak esté disponible y que las variables VITE_KEYCLOAK_* sean correctas.
       </p>
       <button onClick={onReintentar} className="btn-primary">Reintentar</button>

@@ -55,8 +55,8 @@ function VentanaPedirDocumento({ ids, onCerrar }) {
                 Cancelar
               </button>
               <button onClick={enviar} disabled={enviando || dias < 1 || dias > 30}
-                      className="h-9 px-4 rounded-lg bg-ud-naranja text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-2">
-                {enviando ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                      className="h-9 px-4 rounded-lg bg-ud-naranja-fuerte text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-2">
+                {enviando ? <Loader2 size={14} className="motion-safe:animate-spin" /> : <Send size={14} />}
                 Enviar solicitudes
               </button>
             </div>
@@ -120,7 +120,7 @@ export default function BarraSeleccion({ ids, puedePedirDocumento, onLimpiar }) 
         <div className="flex flex-wrap items-center gap-2 ml-auto">
           <button onClick={exportar} disabled={exportando}
                   className="h-8 px-3 rounded-lg bg-white border border-gray-200 text-sm text-ud-gris hover:bg-gray-50 inline-flex items-center gap-1.5 disabled:opacity-50">
-            {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+            {exportando ? <Loader2 size={14} className="motion-safe:animate-spin" /> : <Download size={14} />}
             Exportar a Excel
           </button>
           {puedePedirDocumento && (

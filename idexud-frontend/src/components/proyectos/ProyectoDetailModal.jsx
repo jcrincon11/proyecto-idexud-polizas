@@ -43,14 +43,14 @@ function Campo({ label, valor, mono = false, full = false, resaltado = false }) 
   if (resaltado) {
     return (
       <div className={`bg-orange-50 border border-orange-100 rounded-xl px-4 py-3 ${full ? 'col-span-2' : ''}`}>
-        <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-0.5">{label}</p>
+        <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-0.5">{label}</p>
         <p className="text-xl font-bold text-gray-800">{valor}</p>
       </div>
     );
   }
   return (
     <div className={full ? 'col-span-2' : ''}>
-      <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-0.5">{label}</p>
+      <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-0.5">{label}</p>
       <p className={`text-sm text-gray-700 leading-snug ${mono ? 'font-mono' : ''}`}>{valor}</p>
     </div>
   );
@@ -59,8 +59,8 @@ function Campo({ label, valor, mono = false, full = false, resaltado = false }) 
 function Separador({ icono: Icon, titulo }) {
   return (
     <div className="flex items-center gap-2 pt-1">
-      <Icon size={13} className="text-[#CC6628] flex-shrink-0" />
-      <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider">{titulo}</p>
+      <Icon size={13} className="text-ud-naranja-fuerte flex-shrink-0" />
+      <p className="text-[11px] font-bold text-ud-naranja-fuerte">{titulo}</p>
       <div className="flex-1 h-px bg-orange-100" />
     </div>
   );
@@ -73,7 +73,7 @@ function Enlace({ href, label }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1.5 text-sm text-[#CC6628] hover:text-[#a0511f] hover:underline font-medium transition-colors break-all"
+      className="inline-flex items-center gap-1.5 text-sm text-ud-naranja-fuerte hover:text-ud-naranja-dark hover:underline font-medium transition-colors break-all"
     >
       <ExternalLink size={13} className="flex-shrink-0" />
       {label}
@@ -95,7 +95,7 @@ export default function ProyectoDetailModal({ isOpen, onClose, proyecto }) {
 
   const badgeCls = ESTADO_BADGE[proyecto.estado] ?? 'bg-gray-100 text-gray-500';
   const prorrogaTexto = proyecto.prorrogado
-    ? `Sí — ${proyecto.num_prorrogas} prórroga${proyecto.num_prorrogas !== 1 ? 's' : ''}`
+    ? `Sí, ${proyecto.num_prorrogas} prórroga${proyecto.num_prorrogas !== 1 ? 's' : ''}`
     : null;
 
   const contenido = (
@@ -118,14 +118,14 @@ export default function ProyectoDetailModal({ isOpen, onClose, proyecto }) {
       >
 
         {/* ── CABECERA — flex-shrink-0 ──────────────────────────────────── */}
-        <div className="bg-gradient-to-br from-[#CC6628] to-[#a0511f] px-6 pt-5 pb-5 flex-shrink-0">
+        <div className="bg-ud-naranja-fuerte px-6 pt-5 pb-5 flex-shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
                 <FolderKanban size={18} className="text-white" />
               </div>
               <div className="min-w-0">
-                <p className="text-white/70 text-[10px] font-semibold uppercase tracking-widest">
+                <p className="text-white/70 text-[11px] font-semibold">
                   Ficha de Proyecto SIEXUD
                 </p>
                 <p className="text-white font-bold text-sm leading-snug mt-0.5 line-clamp-2">
@@ -144,24 +144,24 @@ export default function ProyectoDetailModal({ isOpen, onClose, proyecto }) {
           {/* Badge código contable — mismo patrón que SolicitudDetailModal */}
           <div className="mt-4 bg-white/10 border border-white/25 rounded-xl px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
             <div className="min-w-0">
-              <p className="text-white/60 text-[9px] uppercase tracking-[0.15em] font-bold mb-1">
+              <p className="text-white/60 text-[11px] font-bold mb-1">
                 Código Contable / Centro de Costos
               </p>
-              <p className="font-mono text-white font-bold text-2xl tracking-[0.10em]">
+              <p className="font-mono text-white font-bold text-2xl">
                 {proyecto.codigo_contable ?? `#${proyecto.numero_interno}`}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap justify-end">
-              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold ${badgeCls}`}>
+              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeCls}`}>
                 {proyecto.estado ?? '—'}
               </span>
               {proyecto.anio && (
-                <span className="text-[10px] font-semibold text-white/70 bg-white/10 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-white/70 bg-white/10 px-2 py-0.5 rounded-full">
                   {proyecto.anio}
                 </span>
               )}
               {proyecto.prorrogado && (
-                <span className="text-[10px] font-semibold text-orange-200 bg-orange-900/30 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-orange-200 bg-orange-900/30 px-2 py-0.5 rounded-full">
                   +{proyecto.num_prorrogas}P
                 </span>
               )}
@@ -213,7 +213,7 @@ export default function ProyectoDetailModal({ isOpen, onClose, proyecto }) {
           {proyecto.correo_principal && (
             <a
               href={`mailto:${proyecto.correo_principal}`}
-              className="inline-flex items-center gap-1.5 text-sm text-[#CC6628] hover:text-[#a0511f] hover:underline font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm text-ud-naranja-fuerte hover:text-ud-naranja-dark hover:underline font-medium transition-colors"
             >
               <Mail size={13} />
               {proyecto.correo_principal}
@@ -265,7 +265,7 @@ export default function ProyectoDetailModal({ isOpen, onClose, proyecto }) {
               <div className="space-y-3">
                 {proyecto.enlace_secop && (
                   <div>
-                    <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-1">
+                    <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-1">
                       Enlace SECOP / Nextcloud
                     </p>
                     <Enlace href={proyecto.enlace_secop} label="Ver documento externo" />
@@ -273,7 +273,7 @@ export default function ProyectoDetailModal({ isOpen, onClose, proyecto }) {
                 )}
                 {proyecto.acto_administrativo && (
                   <div>
-                    <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-1">
+                    <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-1">
                       Acto Administrativo
                     </p>
                     {proyecto.acto_administrativo.startsWith('http') ? (
@@ -291,13 +291,13 @@ export default function ProyectoDetailModal({ isOpen, onClose, proyecto }) {
           {(proyecto.created_at || proyecto.updated_at) && (
             <div className="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100">
               <div>
-                <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-0.5">
+                <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-0.5">
                   Fecha Sincronización
                 </p>
                 <p className="text-xs text-gray-500">{formatFechaHora(proyecto.created_at) ?? '—'}</p>
               </div>
               <div>
-                <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-0.5">
+                <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-0.5">
                   Última Actualización
                 </p>
                 <p className="text-xs text-gray-500">{formatFechaHora(proyecto.updated_at) ?? '—'}</p>
@@ -308,7 +308,7 @@ export default function ProyectoDetailModal({ isOpen, onClose, proyecto }) {
 
         {/* ── PIE — flex-shrink-0, siempre visible ──────────────────── */}
         <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/70 flex items-center justify-between gap-3 flex-shrink-0">
-          <span className="text-xs text-gray-400">Fuente: OFEX — Universidad Distrital</span>
+          <span className="text-xs text-gray-500">Fuente: OFEX, Universidad Distrital</span>
           <button
             onClick={onClose}
             className="text-sm text-gray-500 hover:text-gray-700 transition-colors px-4 py-2 rounded-lg hover:bg-gray-100 font-medium"

@@ -35,12 +35,12 @@ export function Cambios({ cambios }) {
           <span className="font-semibold text-gray-600">{campo}</span>:{' '}
           {c && typeof c === 'object' && 'antes' in c ? (
             <>
-              <span className="line-through text-gray-400">{valorCorto(c.antes)}</span> → <span className="text-gray-700">{valorCorto(c.despues)}</span>
+              <span className="line-through text-gray-500">{valorCorto(c.antes)}</span> → <span className="text-gray-700">{valorCorto(c.despues)}</span>
             </>
           ) : valorCorto(c)}
         </li>
       ))}
-      {filas.length > 8 && <li className="text-xs text-gray-400">… y {filas.length - 8} campos más</li>}
+      {filas.length > 8 && <li className="text-xs text-gray-500">… y {filas.length - 8} campos más</li>}
     </ul>
   );
 }
@@ -100,18 +100,18 @@ export default function AuditoriaPage() {
                 <span className="w-36 flex-shrink-0 text-xs text-gray-500">{fechaHora(ev.fecha)}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${ACCIONES[ev.accion] ?? 'bg-gray-100 text-gray-600'}`}>
+                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${ACCIONES[ev.accion] ?? 'bg-gray-100 text-gray-600'}`}>
                       {ev.accion}
                     </span>
                     <span className="text-sm text-gray-800">{ev.descripcion}</span>
                     {ev.poliza_id && (
-                      <Link to={`/polizas/${ev.poliza_id}`} className="text-xs text-ud-naranja hover:underline">ver póliza</Link>
+                      <Link to={`/polizas/${ev.poliza_id}`} className="text-xs text-ud-naranja-fuerte hover:underline">ver póliza</Link>
                     )}
                   </div>
                   <Cambios cambios={ev.cambios} />
                 </div>
                 <span className="text-xs text-gray-500 text-right flex-shrink-0">
-                  {ev.usuario}<br /><span className="text-gray-400">{ev.ip ?? ''}</span>
+                  {ev.usuario}<br /><span className="text-gray-500">{ev.ip ?? ''}</span>
                 </span>
               </li>
             ))}

@@ -42,7 +42,7 @@ export default function HistorialTab({ polizaId }) {
                 <Icono size={14} />
               </span>
               <p className="text-sm text-gray-800">{ev.descripcion}</p>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-gray-500">
                 {fechaHora(ev.fecha)} · {ev.usuario}{ev.entidad && ev.entidad !== 'poliza' ? ` · ${ev.entidad}` : ''}
               </p>
               <Cambios cambios={ev.cambios} />

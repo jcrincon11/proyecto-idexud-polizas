@@ -23,7 +23,7 @@ function Proveedor({ modelo }) {
   const local = modelo.startsWith('ollama');
   const Icono = local ? Cpu : Cloud;
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] text-gray-400">
+    <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
       <Icono size={11} /> {local ? 'IA local' : 'IA en la nube'} · {modelo.split(':').slice(1).join(':') || modelo}
     </span>
   );
@@ -47,12 +47,12 @@ function Respuesta({ r }) {
             <tbody className="divide-y divide-gray-100">
               {r.filas.map((f) => (
                 <tr key={f.id}>
-                  <td className="py-1.5 pr-3"><Link to={`/polizas/${f.id}`} className="text-ud-naranja hover:underline font-medium">{f.numero_poliza}</Link></td>
+                  <td className="py-1.5 pr-3"><Link to={`/polizas/${f.id}`} className="text-ud-naranja-fuerte hover:underline font-medium">{f.numero_poliza}</Link></td>
                   <td className="pr-3"><BadgeTipo tipo={f.tipo} /></td>
                   <td className="pr-3"><BadgeEstado estado={f.estado} /></td>
                   <td className="pr-3 text-gray-600 truncate max-w-[180px]">{f.aseguradora ?? '—'}</td>
                   <td className="pr-3 text-gray-600 whitespace-nowrap">{fecha(f.vigencia_hasta)}
-                    <span className="text-gray-400"> ({f.dias >= 0 ? `en ${f.dias} d` : `hace ${-f.dias} d`})</span></td>
+                    <span className="text-gray-500"> ({f.dias >= 0 ? `en ${f.dias} d` : `hace ${-f.dias} d`})</span></td>
                   <td className="text-right text-gray-700">{pesos(f.valor_asegurado)}</td>
                 </tr>
               ))}
@@ -108,11 +108,11 @@ export default function AsistentePage() {
 
       {historial.length === 0 && !pensando && (
         <div className="ud-card p-5">
-          <p className="text-sm text-gray-600 mb-3 flex items-center gap-2"><Sparkles size={15} className="text-ud-naranja" /> Pruebe con:</p>
+          <p className="text-sm text-gray-600 mb-3 flex items-center gap-2"><Sparkles size={15} className="text-ud-naranja-fuerte" /> Pruebe con:</p>
           <div className="flex flex-wrap gap-2">
             {EJEMPLOS.map((e) => (
-              <button key={e} type="button" onClick={() => enviar(e)} disabled={sinIA}
-                      className="text-xs px-3 py-1.5 rounded-full border border-gray-200 text-gray-700 hover:border-ud-naranja hover:text-ud-naranja disabled:opacity-50">
+              <button key={e} type="button" onClick={() => enviar(e)} disabled={sinIA} title={e}
+                      className="max-w-full truncate whitespace-nowrap text-xs px-3 py-1.5 rounded-full border border-gray-300 text-gray-700 hover:border-ud-naranja hover:text-ud-naranja-dark transition-colors disabled:text-gray-500 disabled:cursor-not-allowed">
                 {e}
               </button>
             ))}
@@ -124,7 +124,7 @@ export default function AsistentePage() {
         {historial.map((h, i) => (
           <div key={i} className="space-y-2">
             <div className="flex justify-end">
-              <p className="max-w-[80%] bg-ud-naranja text-white text-sm rounded-2xl rounded-br-sm px-4 py-2">{h.pregunta}</p>
+              <p className="max-w-[80%] bg-ud-naranja-fuerte text-white text-sm rounded-2xl rounded-br-sm px-4 py-2">{h.pregunta}</p>
             </div>
             {h.error
               ? <div className="ud-card p-4 text-sm text-red-700 bg-red-50 border-red-100">{h.error}</div>
@@ -133,7 +133,7 @@ export default function AsistentePage() {
         ))}
         {pensando && (
           <div className="ud-card p-4 text-sm text-gray-500 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-ud-naranja animate-pulse" /> Pensando… (con la IA local puede tardar hasta un minuto)
+            <span className="w-2 h-2 rounded-full bg-ud-naranja motion-safe:animate-pulse" /> Pensando… (con la IA local puede tardar hasta un minuto)
           </div>
         )}
         <div ref={fin} />
@@ -144,7 +144,7 @@ export default function AsistentePage() {
         <input value={pregunta} onChange={(e) => setPregunta(e.target.value)} maxLength={500}
                placeholder="Ej.: ¿qué pólizas de Seguros del Estado vencen este mes?"
                aria-label="Pregunta para el asistente"
-               className="flex-1 text-sm px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-ud-naranja" />
+               className="flex-1 text-sm px-3 py-2 rounded-lg border border-ud-borde-campo focus:outline-none focus:ring-2 focus:ring-ud-naranja/30 focus:border-ud-naranja" />
         <button type="submit" className="btn-primary inline-flex items-center gap-1.5" disabled={pensando || pregunta.trim().length < 3}>
           <Send size={14} /> Preguntar
         </button>

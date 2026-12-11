@@ -25,7 +25,7 @@ function Cobertura({ proyectoId }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Semaforo valor={c.semaforo} etiqueta={`Cobertura del contrato: ${({ VERDE: 'completa', AMARILLO: 'parcial', ROJO: 'incompleta' })[c.semaforo] ?? 'sin datos'}`} />
-        <Link to="/cobertura" className="text-xs text-ud-naranja hover:underline">Ver semáforo completo</Link>
+        <Link to="/cobertura" className="text-xs text-ud-naranja-fuerte hover:underline">Ver semáforo completo</Link>
       </div>
       <ul className="space-y-1.5">
         {c.amparos.map((a) => (
@@ -37,10 +37,10 @@ function Cobertura({ proyectoId }) {
       </ul>
       {secop?.length > 0 && (
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">En SECOP II</p>
+          <p className="text-xs font-bold text-gray-500 mb-1">En SECOP II</p>
           {secop.map((s) => (
             <a key={s.id_contrato} href={s.url} target="_blank" rel="noreferrer"
-               className="flex items-center gap-2 text-xs text-gray-600 hover:text-ud-naranja">
+               className="flex items-center gap-2 text-xs text-gray-600 hover:text-ud-naranja-dark">
               <ExternalLink size={12} /> {s.referencia} · {s.nombre_entidad} · {pesos(s.valor)} · fin {fecha(s.fecha_fin)} · {s.estado}
             </a>
           ))}
@@ -106,7 +106,7 @@ export default function ProyectoTab({ poliza, onCambio }) {
         <p className="text-xs text-gray-500 mb-3">Sugeridos por número de contrato, año, entidad y valor.</p>
         {error && <ErrorCaja mensaje={error} onReintentar={cargar} />}
         {!error && !sug && <Cargando alto="h-24" />}
-        {sug && sug.candidatos.length === 0 && <p className="text-sm text-gray-400">No se encontraron candidatos.</p>}
+        {sug && sug.candidatos.length === 0 && <p className="text-sm text-gray-500">No se encontraron candidatos.</p>}
         <ul className="space-y-3">
           {sug?.candidatos.map((c) => (
             <li key={c.proyecto_id} className={`rounded-lg border p-3 ${c.proyecto_id === vinculado ? 'border-green-300 bg-green-50/50' : 'border-gray-100'}`}>
@@ -115,9 +115,9 @@ export default function ProyectoTab({ poliza, onCambio }) {
                   {c.puntaje}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-gray-800">{c.numero_interno} · {c.numero_externo ?? 's/n'} ({c.anio ?? '—'})</p>
+                  <p className="text-sm font-semibold text-gray-800">{c.numero_interno} ({c.numero_externo ?? 's/n'}, {c.anio ?? 'sin año'})</p>
                   <p className="text-xs text-gray-500 line-clamp-2">{c.nombre}</p>
-                  <p className="text-xs text-gray-400">{c.entidad}</p>
+                  <p className="text-xs text-gray-500">{c.entidad}</p>
                   <p className="text-[11px] text-gray-500 mt-1">{c.razones.join(' · ')}</p>
                 </div>
                 {puedeVincular && c.proyecto_id !== vinculado && (

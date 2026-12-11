@@ -15,7 +15,7 @@ function NoEncontrada() {
   return (
     <div className="ud-card">
       <Vacio icono={MapPinOff} titulo="Página no encontrada" texto="La dirección no existe o fue movida.">
-        <Link to="/" className="mt-2 text-sm font-semibold text-ud-naranja hover:underline">Ir al inicio</Link>
+        <Link to="/" className="mt-2 text-sm font-semibold text-ud-naranja-fuerte hover:underline">Ir al inicio</Link>
       </Vacio>
     </div>
   );

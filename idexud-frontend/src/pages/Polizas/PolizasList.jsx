@@ -44,7 +44,7 @@ export default function PolizasList() {
       const hayExito   = (data.creados + data.actualizados) > 0;
 
       if (status === 207 || (!hayExito && hayErrores)) {
-        const detalle = data.primera_excepcion ? ` — ${data.primera_excepcion}` : '';
+        const detalle = data.primera_excepcion ? `. Detalle: ${data.primera_excepcion}` : '';
         setBannerSiexud({
           tipo: 'error',
           texto: `Sincronización con errores: ${data.errores} fallaron, ${data.creados} creados.${detalle}`,
@@ -100,10 +100,10 @@ export default function PolizasList() {
   }, [refetch, refetchStats]);
 
   const headerStats = [
-    { label: 'TOTAL',      value: pStats?.total_polizas, desc: 'Pólizas en el sistema' },
-    { label: 'ACTIVAS',    value: pStats?.activas,        desc: 'vigencia_hasta ≥ hoy'  },
-    { label: 'POR VENCER', value: pStats?.por_vencer,     desc: 'Próximas 30 días'      },
-    { label: 'VENCIDAS',   value: pStats?.vencidas,       desc: 'Requieren renovación'  },
+    { label: 'Total',      value: pStats?.total_polizas, desc: 'Pólizas en el sistema' },
+    { label: 'Activas',    value: pStats?.activas,        desc: 'Vigentes a hoy'        },
+    { label: 'Por vencer', value: pStats?.por_vencer,     desc: 'En los próximos 30 días' },
+    { label: 'Vencidas',   value: pStats?.vencidas,       desc: 'Requieren renovación'  },
   ];
 
   const aplicarBusqueda = useCallback((valor) => {
@@ -168,9 +168,9 @@ export default function PolizasList() {
             onClick={handleSincronizar}
             disabled={sincronizando}
             title="Sincronizar proyectos desde SIEXUD (OFEX UD)"
-            className="flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-medium border border-white/25 text-white/80 bg-white/10 hover:bg-white/20 disabled:opacity-50 transition-colors"
+            className="btn-secondary h-9"
           >
-            <RefreshCw size={13} className={sincronizando ? 'animate-spin' : ''} />
+            <RefreshCw size={13} className={sincronizando ? 'motion-safe:animate-spin' : ''} />
             {sincronizando ? 'Sincronizando…' : 'Sincronizar SIEXUD'}
           </button>
         )}
@@ -178,13 +178,13 @@ export default function PolizasList() {
           <ExportButton />
         )}
         {(usuario?.rol === 'PMO' || usuario?.rol === 'ADMIN' || usuario?.rol === 'DIRECTOR') && (
-          <button onClick={() => setModalAbierto(true)} className="btn-primary bg-blue-600 hover:bg-blue-700 h-9">
-            <Plus size={15} /> Nueva Solicitud (PMO)
+          <button onClick={() => setModalAbierto(true)} className="btn-secondary h-9">
+            <Plus size={15} /> Nueva solicitud (PMO)
           </button>
         )}
         {(usuario?.rol === 'JURIDICA' || usuario?.rol === 'ADMIN' || usuario?.rol === 'DIRECTOR') && (
-          <button onClick={() => setModalPolizaAbierto(true)} className="btn-primary bg-ud-naranja hover:bg-ud-naranja-dark h-9">
-            <FileText size={15} /> Registrar Póliza (Jurídica)
+          <button onClick={() => setModalPolizaAbierto(true)} className="btn-primary h-9">
+            <FileText size={15} /> Registrar póliza
           </button>
         )}
       </DashboardHeader>
@@ -224,7 +224,7 @@ export default function PolizasList() {
             {busquedaLocal && (
               <button
                 onClick={() => aplicarBusqueda('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600 transition-colors"
                 aria-label="Limpiar búsqueda"
               >
                 <X size={13} />
@@ -266,11 +266,11 @@ export default function PolizasList() {
         {/* Banner de error de conexión */}
         {error && !loading && (
           <div className="mx-5 mt-4 flex items-start gap-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200">
-            <span className="text-red-500 text-base flex-shrink-0">⚠️</span>
+            <AlertTriangle size={18} className="text-red-600 flex-shrink-0" aria-hidden="true" />
             <div className="min-w-0">
               <p className="font-semibold text-sm text-red-700">No se pudo conectar con el backend</p>
-              <p className="text-xs text-red-500 mt-0.5">{error}</p>
-              <p className="text-xs text-red-400 mt-1">
+              <p className="text-xs text-red-700 mt-0.5">{error}</p>
+              <p className="text-xs text-red-700 mt-1">
                 Verifica que el backend esté activo y que hayas ejecutado{' '}
                 <code className="font-mono bg-red-100 px-1 rounded">alembic upgrade head</code>
               </p>
@@ -289,17 +289,17 @@ export default function PolizasList() {
                 <th className="pl-4 py-3 w-8">
                   <input type="checkbox" aria-label="Seleccionar las pólizas de esta página"
                          checked={todaLaPagina} onChange={alternarPagina}
-                         className="w-4 h-4 accent-[#CC6628] cursor-pointer" />
+                         className="w-4 h-4 accent-ud-naranja cursor-pointer" />
                 </th>
                 {['Número / Proyecto', 'Tipo', 'Contratista', 'Vigencia Hasta', 'Valor', 'Estado', 'Progreso', ...(esAdmin ? ['Acciones'] : [])].map((col) => (
-                  <th key={col} className="px-4 py-3 text-left text-[10px] font-semibold text-ud-gris-claro uppercase tracking-wider">{col}</th>
+                  <th key={col} className="px-4 py-3 text-left text-[11px] font-semibold text-ud-gris-claro">{col}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {/* Skeleton de carga */}
               {loading && Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i} className="animate-pulse">
+                <tr key={i} className="motion-safe:animate-pulse">
                   <td className="pl-4 py-3.5" />
                   <td className="px-4 py-3.5"><div className="h-3.5 bg-gray-100 rounded w-32 mb-1" /><div className="h-2.5 bg-gray-50 rounded w-24" /></td>
                   <td className="px-4 py-3.5"><div className="h-5 bg-gray-100 rounded-full w-20" /></td>
@@ -316,7 +316,7 @@ export default function PolizasList() {
               {!loading && !error && polizas.length === 0 && !hayFiltros && (
                 <tr>
                   <td colSpan={columnas} className="py-16 text-center">
-                    <div className="text-4xl mb-3">📋</div>
+                    <FileText size={32} className="mx-auto mb-3 text-gray-500" aria-hidden="true" />
                     <p className="font-semibold text-ud-gris text-sm">No hay pólizas registradas</p>
                     <p className="text-xs text-ud-gris-claro mt-1">Registre una póliza nueva.</p>
                   </td>
@@ -327,11 +327,11 @@ export default function PolizasList() {
               {!loading && !error && polizas.length === 0 && hayFiltros && (
                 <tr>
                   <td colSpan={columnas} className="py-16 text-center">
-                    <div className="text-4xl mb-3">🔍</div>
+                    <Search size={32} className="mx-auto mb-3 text-gray-500" aria-hidden="true" />
                     <p className="font-semibold text-ud-gris text-sm">Ninguna póliza coincide con los filtros</p>
                     <button
                       onClick={() => cambiarFiltros({ ordenar: filtros.ordenar })}
-                      className="mt-3 text-xs text-ud-naranja hover:underline font-medium"
+                      className="mt-3 text-xs text-ud-naranja-fuerte hover:underline font-medium"
                     >
                       Limpiar filtros
                     </button>
@@ -347,30 +347,34 @@ export default function PolizasList() {
                     <td className="pl-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" aria-label={`Seleccionar ${p.numero_poliza}`}
                              checked={seleccion.has(p.id)} onChange={() => alternar(p.id)}
-                             className="w-4 h-4 accent-[#CC6628] cursor-pointer" />
+                             className="w-4 h-4 accent-ud-naranja cursor-pointer" />
                     </td>
                     <td className="px-4 py-3.5">
-                      <p className="font-semibold text-sm text-ud-gris group-hover:text-ud-naranja">{p.numero_poliza || 'PENDIENTE'}</p>
-                      <p className="text-[10px] text-ud-gris-claro">CC: {p.centro_costo_solicitante || '---'}</p>
+                      <p className="font-semibold text-sm text-ud-gris group-hover:text-ud-naranja-dark whitespace-nowrap">{p.numero_poliza || 'PENDIENTE'}</p>
+                      {p.centro_costo_solicitante && (
+                        <p className="text-[11px] text-ud-gris-claro">CC: {p.centro_costo_solicitante}</p>
+                      )}
                     </td>
                     <td className="px-4 py-3.5"><BadgeTipo tipo={p.tipo} /></td>
-                    <td className="px-4 py-3.5 text-sm text-ud-gris truncate max-w-[150px]">{p.contratista?.nombre_razon_social || '---'}</td>
-                    <td className="px-4 py-3.5 text-sm text-ud-gris">{p.vigencia_hasta_fmt || '---'}</td>
-                    <td className="px-4 py-3.5 font-semibold text-sm text-ud-gris">{formatCOP(p.valor_asegurado)}</td>
+                    <td className="px-4 py-3.5 text-sm text-ud-gris">
+                      <span className="block truncate max-w-[170px]" title={p.contratista?.nombre_razon_social}>{p.contratista?.nombre_razon_social || 'Sin contratista'}</span>
+                    </td>
+                    <td className="px-4 py-3.5 text-sm text-ud-gris whitespace-nowrap">{p.vigencia_hasta_fmt || 'Sin fecha'}</td>
+                    <td className="px-4 py-3.5 font-semibold text-sm text-ud-gris tabular-nums whitespace-nowrap">{formatCOP(p.valor_asegurado)}</td>
                     <td className="px-4 py-3.5"><BadgeEstado estado={p.estado} /></td>
                     <td className="px-4 py-3.5 w-28">
                       <div title={completados !== null ? `${completados} de ${totalPasos} pasos completados` : `Estado: ${p.estado}`}>
                         <div className="flex items-center gap-2 mb-0.5">
                           <div className="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
                             <div
-                              className="h-1.5 rounded-full transition-all duration-500"
+                              className="h-1.5 rounded-full transition duration-500"
                               style={{ width: `${porcentaje}%`, backgroundColor: colorHex }}
                             />
                           </div>
-                          <span className="text-[10px] font-bold text-gray-500 w-7 text-right flex-shrink-0">{porcentaje}%</span>
+                          <span className="text-[11px] font-bold text-gray-500 w-7 text-right flex-shrink-0">{porcentaje}%</span>
                         </div>
                         {completados !== null && (
-                          <p className="text-[9px] text-gray-400 text-right pr-9">{completados}/{totalPasos} pasos</p>
+                          <p className="text-[11px] text-gray-500 text-right pr-9 whitespace-nowrap">{completados}/{totalPasos} pasos</p>
                         )}
                       </div>
                     </td>
@@ -380,14 +384,14 @@ export default function PolizasList() {
                           <button
                             onClick={(e) => handleEditar(e, p)}
                             title="Editar póliza"
-                            className="p-1.5 rounded-md text-blue-500 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                            className="p-1.5 rounded-md text-blue-700 hover:bg-blue-50 hover:text-blue-700 transition-colors"
                           >
                             <Pencil size={14} />
                           </button>
                           <button
                             onClick={(e) => handleEliminar(e, p)}
                             title="Eliminar póliza"
-                            className="p-1.5 rounded-md text-red-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                            className="p-1.5 rounded-md text-red-700 hover:bg-red-50 hover:text-red-600 transition-colors"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -438,7 +442,7 @@ export default function PolizasList() {
             {/* Ícono de advertencia */}
             <div className="flex justify-center mb-4">
               <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center">
-                <AlertTriangle size={28} className="text-red-500" />
+                <AlertTriangle size={28} className="text-red-700" />
               </div>
             </div>
 
@@ -461,7 +465,7 @@ export default function PolizasList() {
             {/* Error de API */}
             {errorEliminar && (
               <div className="flex items-start gap-2 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 mb-4">
-                <AlertTriangle size={14} className="text-red-500 flex-shrink-0 mt-0.5" />
+                <AlertTriangle size={14} className="text-red-700 flex-shrink-0 mt-0.5" />
                 <p className="font-texto text-xs text-red-600">{errorEliminar}</p>
               </div>
             )}
@@ -487,7 +491,7 @@ export default function PolizasList() {
                            disabled:opacity-60 transition-colors min-w-[120px] justify-center"
               >
                 {eliminando ? (
-                  <><Loader2 size={14} className="animate-spin" /> Eliminando…</>
+                  <><Loader2 size={14} className="motion-safe:animate-spin" /> Eliminando…</>
                 ) : (
                   <><Trash2 size={14} /> Sí, Eliminar</>
                 )}

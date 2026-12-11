@@ -89,20 +89,20 @@ export default function DocumentosTab({ polizaId }) {
                   <p className="text-xs text-gray-500">
                     {TIPOS_DOCUMENTO[d.tipo] ?? d.tipo} · {tamanoArchivo(d.tamano_bytes)} · {d.subido_por} · {fechaHora(d.created_at)}
                   </p>
-                  {d.descripcion && <p className="text-xs text-gray-400 truncate">{d.descripcion}</p>}
-                  <p className="text-[10px] text-gray-400 font-mono truncate" title="Huella SHA-256: prueba de que el archivo no ha cambiado">
+                  {d.descripcion && <p className="text-xs text-gray-500 truncate">{d.descripcion}</p>}
+                  <p className="text-[11px] text-gray-500 font-mono truncate" title="Huella SHA-256: prueba de que el archivo no ha cambiado">
                     <ShieldCheck size={10} className="inline -mt-0.5 mr-1" />{d.sha256}
                   </p>
                 </div>
-                <button title="Ver" className="p-2 text-gray-400 hover:text-gray-800" onClick={() => accion(() => documentosApi.ver(d.id))}>
+                <button title="Ver" className="p-2 text-gray-500 hover:text-gray-800" onClick={() => accion(() => documentosApi.ver(d.id))}>
                   <Eye size={16} />
                 </button>
-                <button title="Descargar" className="p-2 text-gray-400 hover:text-gray-800"
+                <button title="Descargar" className="p-2 text-gray-500 hover:text-gray-800"
                         onClick={() => accion(() => documentosApi.descargar(d.id, d.nombre_original))}>
                   <Download size={16} />
                 </button>
                 {puedeBorrar && (
-                  <button title="Eliminar" className="p-2 text-gray-400 hover:text-red-600" onClick={() => eliminar(d)}>
+                  <button title="Eliminar" className="p-2 text-gray-500 hover:text-red-600" onClick={() => eliminar(d)}>
                     <Trash2 size={16} />
                   </button>
                 )}
@@ -122,9 +122,9 @@ export default function DocumentosTab({ polizaId }) {
             className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
               arrastrando ? 'border-ud-naranja bg-ud-naranja-50' : 'border-gray-200 hover:border-gray-300'}`}
           >
-            <Upload size={22} className="text-gray-400" />
+            <Upload size={22} className="text-gray-500" />
             <span className="text-xs text-gray-600">{archivo ? archivo.name : 'Arrastre un PDF o imagen, o haga clic'}</span>
-            {archivo && <span className="text-[11px] text-gray-400">{tamanoArchivo(archivo.size)}</span>}
+            {archivo && <span className="text-[11px] text-gray-500">{tamanoArchivo(archivo.size)}</span>}
             <input ref={input} type="file" accept=".pdf,image/png,image/jpeg" className="hidden"
                    onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
           </label>

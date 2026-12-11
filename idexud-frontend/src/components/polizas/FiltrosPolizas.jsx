@@ -126,13 +126,13 @@ export default function FiltrosPolizas({ filtros, onCambiar }) {
           <form onSubmit={(e) => { e.preventDefault(); guardar(); }} className="flex items-center gap-1.5">
             <input autoFocus value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)}
                    placeholder="Nombre del filtro" className="ud-input !w-40 h-8 py-1 text-sm" />
-            <button type="submit" className="h-8 px-3 rounded-lg bg-ud-naranja text-white text-xs font-semibold">Guardar</button>
+            <button type="submit" className="h-8 px-3 rounded-lg bg-ud-naranja-fuerte text-white text-xs font-semibold">Guardar</button>
             <button type="button" onClick={() => setNombrando(false)} className="text-xs text-ud-gris-claro">Cancelar</button>
           </form>
         ) : (
           <>
             {hayFiltros && (
-              <button onClick={() => setNombrando(true)} className="inline-flex items-center gap-1 text-xs text-ud-naranja font-medium hover:underline">
+              <button onClick={() => setNombrando(true)} className="inline-flex items-center gap-1 text-xs text-ud-naranja-fuerte font-medium hover:underline">
                 <BookmarkPlus size={13} /> Guardar filtro
               </button>
             )}
