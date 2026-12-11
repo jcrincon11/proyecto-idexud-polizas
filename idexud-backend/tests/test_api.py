@@ -1,5 +1,6 @@
 """Pruebas de la API completa sobre la base de pruebas."""
 
+import uuid
 from datetime import date, timedelta
 
 import pytest
@@ -45,7 +46,8 @@ class TestAutenticacion:
 @pytest.fixture
 async def poliza(cliente):
     """Crea aseguradora, contratista y póliza como JURÍDICA."""
-    sufijo = str(abs(hash((HOY, id(cliente)))))[:8]
+    # uuid y no id(cliente): Python reutiliza ids entre pruebas y el NIT chocaba (falló en CI)
+    sufijo = str(uuid.uuid4().int)[:8]
     h = como("JURIDICA")
     a = await cliente.post("/aseguradoras/", json={"nombre": f"Aseguradora {sufijo}", "nit": f"9{sufijo}"}, headers=h)
     c = await cliente.post("/contratistas/", json={"nombre_razon_social": f"Contratista {sufijo}",

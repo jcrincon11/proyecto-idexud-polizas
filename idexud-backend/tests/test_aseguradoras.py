@@ -75,3 +75,11 @@ async def test_borrar_con_polizas_es_409(cliente, aseguradora):
     r = await cliente.delete(f"/aseguradoras/{aseguradora['id']}", headers=como("ADMIN"))
     assert r.status_code == 409
     assert "póliza" in r.json()["detail"].lower()
+
+
+async def test_contratista_duplicado_es_409_no_500(cliente):
+    s = uuid.uuid4().hex[:8]
+    datos = {"nombre_razon_social": f"Contr dup {s}", "numero_identificacion": f"3{s}"}
+    assert (await cliente.post("/contratistas/", headers=H, json=datos)).status_code == 201
+    r = await cliente.post("/contratistas/", headers=H, json={**datos, "nombre_razon_social": "Otro"})
+    assert r.status_code == 409

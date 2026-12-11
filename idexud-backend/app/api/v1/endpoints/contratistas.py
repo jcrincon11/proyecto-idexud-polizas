@@ -1,5 +1,5 @@
 """app/api/v1/endpoints/contratistas.py — List + Create (para selects del form)."""
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
@@ -24,6 +24,12 @@ async def listar_contratistas(db: DbSession):
 @router.post("/", response_model=ContratistaResponse, status_code=status.HTTP_201_CREATED,
              dependencies=[require_roles("PMO", "JURIDICA")])
 async def crear_contratista(payload: ContratistaCreate, db: DbSession):
+    # El número de identificación es único: sin esta revisión el duplicado era un error 500.
+    existe = (await db.execute(select(Contratista.id).where(
+        Contratista.numero_identificacion == payload.numero_identificacion))).first()
+    if existe:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            detail=f"Ya existe un contratista con identificación '{payload.numero_identificacion}'.")
     contratista = Contratista(**payload.model_dump())
     db.add(contratista)
     await db.commit()
