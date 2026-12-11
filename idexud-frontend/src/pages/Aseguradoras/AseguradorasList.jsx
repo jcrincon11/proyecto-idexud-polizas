@@ -298,56 +298,36 @@ export default function AseguradorasList() {
 
   const handleGuardar = useCallback(async (data) => {
     setErrorGuardar(null);
+    // Nombres de campo del formulario → esquema del backend
+    const payload = {
+      nombre: data.nombre,
+      nit: data.nit,
+      contacto_nombre: data.contacto || null,
+      contacto_email: data.email || null,
+      contacto_telefono: data.telefono || null,
+    };
     try {
       if (data.id) {
-        // Edición optimista local (sin PUT en backend aún)
-        setAseguradoras(prev => prev.map(a => a.id === data.id ? {
-          ...a,
-          nombre: data.nombre,
-          nit: data.nit,
-          dominio: data.dominio || null,
-          contacto_nombre: data.contacto || null,
-          contacto_email: data.email || null,
-          contacto_telefono: data.telefono || null,
-        } : a));
+        const { data: guardada } = await aseguradorasApi.actualizar(data.id, payload);
+        // 'dominio' solo existe en el frontend; el conteo de pólizas no cambia
+        setAseguradoras(prev => prev.map(a => a.id === data.id
+          ? { ...a, ...guardada, dominio: data.dominio || null }
+          : a));
       } else {
-        // Mapeo de nombres de campo del formulario → schema del backend
-        const payload = {
-          nombre: data.nombre,
-          nit: data.nit,
-          contacto_nombre: data.contacto || null,
-          contacto_email: data.email || null,
-          contacto_telefono: data.telefono || null,
-        };
-        const { data: nuevaAseguradora } = await aseguradorasApi.crear(payload);
-        // Preserva 'dominio' (solo frontend, no está en el modelo backend)
-        setAseguradoras(prev => [...prev, { ...nuevaAseguradora, dominio: data.dominio || null }]);
+        const { data: nueva } = await aseguradorasApi.crear(payload);
+        setAseguradoras(prev => [...prev, { ...nueva, polizas_vinculadas: 0, dominio: data.dominio || null }]);
       }
       setModalForm(null);
     } catch (err) {
-      // ── DEBUG EXHAUSTIVO ─────────────────────────────────────────────────────
-      console.error("--- ERROR DEBUG aseguradora ---");
-      console.error("Status:", err.response?.status);
-      console.error("Data:", err.response?.data);
-      console.error("Headers:", err.response?.headers);
-      console.error("Message:", err.message);
-      // ─────────────────────────────────────────────────────────────────────────
-
       const detalle = err.response?.data?.detail;
-      const msg =
+      setErrorGuardar(
         (typeof detalle === 'string' ? detalle : null)
         ?? (Array.isArray(detalle) ? detalle.map(e => e.mensaje ?? e.msg).join(' | ') : null)
         ?? err.mensajeUsuario
-        ?? err.message
-        ?? "Error desconocido al guardar.";
-
-      // alert temporal para debug (remover en producción)
-      // eslint-disable-next-line no-alert
-      alert("Error: " + JSON.stringify(err.response?.data ?? err.message ?? "sin respuesta"));
-
-      setErrorGuardar(msg);
+        ?? "No se pudo guardar la aseguradora."
+      );
     }
-  }, [fetchAseguradoras]);
+  }, []);
 
   const handleEliminar = useCallback(async (a) => {
     if (!window.confirm(`¿Eliminar ${a.nombre}? Esta acción no se puede deshacer.`)) return;

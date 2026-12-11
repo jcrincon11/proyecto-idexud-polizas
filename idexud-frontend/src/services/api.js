@@ -226,6 +226,7 @@ export const reportesApi = {
 export const aseguradorasApi = {
   listar: () => api.get('/aseguradoras'),
   crear: (body) => api.post('/aseguradoras/', body),
+  actualizar: (id, body) => api.put(`/aseguradoras/${id}`, body),
   eliminar: (id) => api.delete(`/aseguradoras/${id}`),
 };
 

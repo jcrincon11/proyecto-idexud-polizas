@@ -95,6 +95,10 @@ async def eliminar_aseguradora(id: int, db: AsyncSession = Depends(get_db)):
     aseg = await db.get(Aseguradora, id)
     if not aseg:
         raise HTTPException(404, "Aseguradora no encontrada")
+    # La FK de pólizas es RESTRICT: sin esta revisión el borrado era un error 500.
+    n = (await db.execute(select(func.count(Poliza.id)).where(Poliza.aseguradora_id == id))).scalar_one()
+    if n:
+        raise HTTPException(409, detail=f"No se puede eliminar: tiene {n} póliza(s) vinculada(s).")
     await db.delete(aseg)
     await db.commit()
     return None
