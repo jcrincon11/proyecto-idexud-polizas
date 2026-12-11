@@ -1150,6 +1150,8 @@
               |           | codificación triple reparada           |
   2026-12-10  | —         | PR #1 abierto; CI: prueba inestable    | Hecho
               |           | corregida y pypdf 5.1.0 → 6.21.4       |
+  2026-12-11  | —         | Auditoría Hallmark y pulido visual:    | Hecho
+              |           | 563 fallos → 4 (ver sección 15)        |
 
 
 ===============================================================================
@@ -1549,3 +1551,40 @@
     - Probar "Subir PDF" con una póliza real escaneada.
     - Enviar el reporte de E-26.
     - Ensayar la demostración con el guion (entregables/Guion_...).
+
+
+===============================================================================
+ 15. SESIÓN 6 (2026-12-11): REVISIÓN DE USABILIDAD Y ASPECTO (HALLMARK)
+===============================================================================
+  Qué se hizo
+    Se auditó el frontend con la skill Hallmark (8 pantallas, en escritorio
+    y en celular) y se pulió sin cambiar contenido, enlaces ni campos.
+    Commit: style(frontend): pulido de usabilidad y aspecto.
+
+  Defectos de uso corregidos
+    - En celular el menú lateral ocupaba la pantalla: ahora es un cajón que
+      se abre con el botón de menú y se cierra al navegar.
+    - El eje del gráfico del inicio mostraba "$0M": ahora usa montos cortos.
+    - En Alertas los botones "Leída" e "Ignorar" eran muy pequeños.
+    - El número de póliza se partía en dos líneas en la tabla.
+
+  Aspecto
+    - Encabezado compartido claro y compacto (antes una franja oscura en
+      cada pantalla); "Por vencer" pasó al mismo encabezado.
+    - Un solo botón naranja por pantalla; los demás, secundarios.
+    - Aseguradoras con el mismo estilo del resto del sistema; el formulario
+      ahora muestra contacto, correo y teléfono.
+    - Contraste AA: el naranja de relleno pasó de #CC6628 a #B3561F (con
+      texto blanco daba 3,8:1; ahora 4,9:1). Grises de texto, insignias de
+      estado y bordes de campos más oscuros.
+    - Foco visible en todos los controles, respeto a "reducir movimiento",
+      colores en variables (index.css), sin emoji como íconos, sin etiquetas
+      en MAYÚSCULAS espaciadas ni guiones largos en los textos.
+
+  Resultado de la auditoría
+    Antes: 563 fallos y 19 reflejos. Después: 4 fallos y 10 reflejos.
+    Enlaces 89/89 y campos 46/46 intactos. Lo que queda son avisos menores
+    (botones de 28 px en Proyectos, un posible falso positivo de texto
+    tapado). Comparación visual en idexud-frontend/.hallmark/compare.html
+    (carpeta ignorada por git: tiene capturas con datos reales).
+    ESLint 0 avisos, build correcto.
