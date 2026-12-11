@@ -8,7 +8,7 @@
   Stack .........: FastAPI + SQLAlchemy async + Alembic + PostgreSQL 16
                    React 18 + Vite 5 + Tailwind + Keycloak (frontend)
   Fecha apertura : 2026-12-09
-  Última actualiz: 2026-12-10 (sesión 4, cierre)
+  Última actualiz: 2026-12-10 (sesión 5, desde casa)
 
   CÓMO SE USA ESTA MINUTA
   -----------------------
@@ -542,7 +542,8 @@
 -------------------------------------------------------------------------------
  E-26  TEXTO DAÑADO EN NOMBRES DE PROYECTOS SIEXUD
 -------------------------------------------------------------------------------
-   Severidad: BAJA | Módulo: Integración SIEXUD | Estado: PENDIENTE (origen)
+   Severidad: BAJA | Módulo: Integración SIEXUD | Estado: RESUELTO (lo
+              reparable); el resto se reporta al origen
    Evidencia: Cobertura muestra "RECUPERACIï¿½N", "NÂº". De 2.096 proyectos,
               1.147 tienen tildes correctas, 246 traen "ï¿½" y 5 traen doble
               codificación ("Ã³" en vez de "ó").
@@ -566,6 +567,21 @@
               Los proyectos ya guardados se arreglan en la próxima
               sincronización (requiere internet). Los 246 con "ï¿½" siguen
               siendo un reporte para el equipo de la API.
+   Resultado: SESIÓN 5 (sincronización real, 2.097 proyectos, 0 errores).
+              Medido en la base antes y después, en nombre, objeto, entidad,
+              dependencia, supervisor y región:
+                - Doble codificación ("Ã", "Â"): 37 proyectos → 0.
+                - "ï¿½" (tres letras raras): 334 proyectos → 0.
+                - "�" (letra perdida en el origen): 335 proyectos; no se
+                  puede recuperar.
+              La primera sincronización dejó 2 proyectos con "DIRECCIÃ“N" /
+              "JOSÃ©": venían codificados DOS veces de más. reparar_texto()
+              ahora repite la reparación hasta que el texto no cambie
+              (máximo 3 capas). Prueba nueva test_repara_codificacion_triple
+              (falló antes del arreglo, pasa después).
+              Lista de los 335 para el reporte: entregables/
+              reporte_E26_proyectos_texto_perdido.csv (no se sube a GitHub:
+              el repositorio es público).
 
 -------------------------------------------------------------------------------
  E-30  EL FORMULARIO RECHAZABA NÚMEROS DE PÓLIZA REALES
@@ -594,6 +610,27 @@
               Configuración y del botón actualizados. Prueba nueva.
    Resultado: Verificado en Chrome: "Subir PDF" habilitado, la IA llenó el
               formulario con los datos de la póliza de ejemplo. 110 pruebas.
+
+-------------------------------------------------------------------------------
+ E-32  EDITAR UNA ASEGURADORA NO SE GUARDABA
+-------------------------------------------------------------------------------
+   Severidad: ALTA | Módulo: Aseguradoras | Estado: RESUELTO
+   Evidencia: Encontrado al corregir los avisos de ESLint (sesión 5).
+              AseguradorasList.jsx decía "Edición optimista local (sin PUT
+              en backend aún)": el cambio se veía en pantalla y se perdía al
+              recargar. Además: crear una aseguradora con nombre o NIT
+              repetido daba error 500 (la ruta POST /aseguradoras/ no
+              revisaba duplicados), borrar una con pólizas también daba 500
+              (la llave foránea es RESTRICT), y un error al guardar abría un
+              alert() de depuración con el JSON crudo de la respuesta.
+   Solución:  PUT /aseguradoras/{id} (rol JURÍDICA) con revisión de nombre y
+              NIT únicos; POST revisa duplicados (409); DELETE responde 409
+              "tiene N póliza(s) vinculada(s)". El frontend usa el PUT y
+              muestra el mensaje del servidor en el formulario; se quitaron
+              el alert() y los console.error de depuración.
+   Resultado: 6 pruebas nuevas en tests/test_aseguradoras.py: fallaron las 6
+              antes del arreglo (405, 500, 500...) y pasan después. Suite
+              completa: 117 pruebas en verde.
 
 -------------------------------------------------------------------------------
  E-27  DETALLES DE PRESENTACIÓN
@@ -1104,6 +1141,11 @@
               |           | guion de demostración (ver sección 11) |
   2026-12-10  | —         | Presentación HTML y mensaje al ing.    | Hecho
               |           | Juan (ver sección 13)                  |
+  2026-12-10  | —         | Rama feat/esteroides subida a GitHub   | Hecho
+  2026-12-10  | —         | ESLint 9 instalado, 0 avisos, paso en CI| Hecho
+  2026-12-10  | E-32      | Editar aseguradora no se guardaba      | Hecho
+  2026-12-10  | E-26      | Sincronización real: 37→0 y 334→0;     | Hecho
+              |           | codificación triple reparada           |
 
 
 ===============================================================================
@@ -1425,3 +1467,70 @@
     dejó su equipo y que solo se le contactará para la presentación. Lo envía
     el usuario.
   - Pendiente: git push (sigue sin subirse nada de feat/esteroides).
+
+
+===============================================================================
+ 14. SESIÓN 5 (2026-12-10, desde casa) — PENDIENTES DE LA SECCIÓN 12
+===============================================================================
+  1. git push: HECHO. feat/esteroides subida a GitHub (17 commits). Antes de
+     subir se revisó que no hubiera claves ni .env en los commits.
+     Nota: el repositorio jcrincon11/proyecto-idexud-polizas es PÚBLICO.
+
+  2. ESLint: HECHO.
+     - eslint 9.39.1 y plugins instalados (versiones exactas de 10.2), sin
+       apagar Docker (el PC aguantó).
+     - Script lint sin "--ext js,jsx". Primer resultado: 401 problemas.
+     - 372 eran falsos: la regla base no-unused-vars no ve el uso de un
+       componente en JSX. Se usa la regla de la plantilla de Vite (ignora
+       nombres en mayúscula).
+     - Corregido de verdad: variables sin uso (colorLight, totales, useRef),
+       contador mutable en la búsqueda Ctrl+K (BusquedaGlobal), y E-32.
+     - Decisiones: react-hooks/set-state-in-effect apagada (marca el patrón
+       useEffect(cargar, [cargar]) que usa toda la app; cambiarlo exige
+       React Query, ya descartado). only-export-components apagada solo en
+       6 archivos (contextos, main.jsx y archivos que exportan catálogos;
+       afecta solo la recarga en caliente). 3 useEffect de PolizaModal con
+       dependencias incompletas a propósito, comentados uno por uno.
+     - Resultado: npm run lint → 0 errores, 0 avisos. Build OK. Paso "Lint"
+       agregado al job frontend de .github/workflows/ci.yml.
+     - npm audit: 2 alertas de esbuild/Vite (solo el servidor de desarrollo;
+       ya existían). Arreglarlas exige subir Vite de versión mayor: no se
+       hizo antes de la sustentación.
+
+  3. Verificación: 117 pruebas en verde (110 + 6 de E-32 + 1 de E-26), ruff
+     sin errores. Contenedores api y web reconstruidos con los cambios.
+     Sincronización SIEXUD real y E-26 comprobado (ver E-26).
+
+  4. Lectura con IA de una póliza real escaneada: NO SE PUDO. En el PC no
+     hay ninguna: los 24 PDF de idexud-backend/uploads son el mismo archivo
+     de prueba de 44 bytes. Falta que el usuario consiga una y la suba en
+     /polizas → Nueva → "Subir PDF".
+
+  5. Keycloak real: NO SE HIZO. Es opcional, el PC tenía 0,8 GB de memoria
+     libre con Docker prendido, y en la sección 13 quedó acordado que el
+     login institucional queda como lo dejó el equipo del IDEXUD.
+
+  6. Reporte de E-26: mensaje redactado abajo; lo envía el usuario junto con
+     entregables/reporte_E26_proyectos_texto_perdido.csv.
+
+     ------------------------------------------------------------------
+     Asunto: Caracteres dañados en la API de proyectos (OFEX/SIEXUD)
+
+     Buenas tardes. Al integrar el sistema de pólizas con la API de
+     proyectos del IDEXUD encontramos 335 de 2.097 proyectos con letras
+     perdidas: la API entrega el carácter de reemplazo "�" (bytes EF BF
+     BD) donde debería ir una tilde o una ñ, por ejemplo
+     "RECUPERACI�N" o "N� 1314-2020". Como la API ya entrega ese
+     carácter, la letra original se perdió en la base de origen y no se
+     puede recuperar desde nuestro lado. Adjunto la lista (número
+     interno, número externo y campo afectado). Además, unos 37 proyectos
+     venían con tildes codificadas dos o tres veces ("GestiÃ³n"); esos
+     ya los reparamos al sincronizar, pero conviene corregirlos también
+     en el origen. Quedo atento.
+     ------------------------------------------------------------------
+
+  Lo que sigue
+    - Abrir el pull request de feat/esteroides hacia main y fusionarlo.
+    - Probar "Subir PDF" con una póliza real escaneada.
+    - Enviar el reporte de E-26.
+    - Ensayar la demostración con el guion (entregables/Guion_...).

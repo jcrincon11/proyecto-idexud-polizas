@@ -10,3 +10,6 @@ env/
 .DS_Store
 __pycache__/
 *.py[cod]
+
+# Listas con datos reales de proyectos (el repositorio es publico)
+entregables/reporte_E26_*.csv
