@@ -4,12 +4,15 @@ Endpoints de listado para Aseguradoras y Corredores.
 Registrado en main.py con prefix /api/v1.
 """
 import logging
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import require_roles
 from app.db.session import get_db
 from app.models.aseguradora import Aseguradora
 from app.models.corredor import Corredor
@@ -21,8 +24,6 @@ router = APIRouter()
 logger = logging.getLogger("idexud.entidades")
 
 # ── Schemas inline para Aseguradora (solo en este contexto) ──────────────────
-from datetime import datetime
-from pydantic import BaseModel, ConfigDict
 
 class AseguradoraListItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -65,7 +66,8 @@ async def listar_aseguradoras(
     ]
 
 
-@router.post("/aseguradoras", response_model=AseguradoraListItem, status_code=201, tags=["Entidades"])
+@router.post("/aseguradoras", response_model=AseguradoraListItem, status_code=201, tags=["Entidades"],
+             dependencies=[require_roles("JURIDICA")])
 async def crear_aseguradora(
     payload: AseguradoraCreate,
     db: AsyncSession = Depends(get_db),
@@ -88,11 +90,15 @@ async def crear_aseguradora(
     return AseguradoraListItem(**aseg.__dict__, polizas_vinculadas=0)
 
 
-@router.delete("/aseguradoras/{id}", status_code=204, tags=["Entidades"])
+@router.delete("/aseguradoras/{id}", status_code=204, tags=["Entidades"], dependencies=[require_roles("ADMIN")])
 async def eliminar_aseguradora(id: int, db: AsyncSession = Depends(get_db)):
     aseg = await db.get(Aseguradora, id)
     if not aseg:
         raise HTTPException(404, "Aseguradora no encontrada")
+    # La FK de pólizas es RESTRICT: sin esta revisión el borrado era un error 500.
+    n = (await db.execute(select(func.count(Poliza.id)).where(Poliza.aseguradora_id == id))).scalar_one()
+    if n:
+        raise HTTPException(409, detail=f"No se puede eliminar: tiene {n} póliza(s) vinculada(s).")
     await db.delete(aseg)
     await db.commit()
     return None
@@ -147,7 +153,8 @@ async def listar_corredores(
     ]
 
 
-@router.post("/corredores", response_model=CorredorResponse, status_code=201, tags=["Entidades"])
+@router.post("/corredores", response_model=CorredorResponse, status_code=201, tags=["Entidades"],
+             dependencies=[require_roles("JURIDICA")])
 async def crear_corredor(
     payload: CorredorCreate,
     db: AsyncSession = Depends(get_db),

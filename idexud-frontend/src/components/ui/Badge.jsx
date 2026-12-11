@@ -5,6 +5,8 @@
  * Las clases CSS base están definidas en src/index.css (.badge-*)
  */
 
+import { AlertOctagon, AlertTriangle, Check, Clock, Minus } from 'lucide-react';
+
 // Mapa de estado → clase CSS + etiqueta legible
 const CONFIG_ESTADO = {
   ACTIVA:             { clase: 'badge-activa',     label: 'Activa',              punto: 'bg-estado-activa' },
@@ -57,11 +59,11 @@ export function BadgeTipo({ tipo }) {
  */
 export function BadgeAlerta({ nivel, dias }) {
   const configs = {
-    rojo:     { bg: 'bg-estado-vencida-bg', text: 'text-estado-vencida', icono: '!' },
-    naranja:  { bg: 'bg-estado-vencer-bg',  text: 'text-estado-vencer',  icono: '⚠' },
-    amarillo: { bg: 'bg-yellow-50',         text: 'text-yellow-700',     icono: '~' },
-    verde:    { bg: 'bg-estado-activa-bg',  text: 'text-estado-activa',  icono: '✓' },
-    gris:     { bg: 'bg-estado-borrador-bg',text: 'text-estado-borrador',icono: '—' },
+    rojo:     { bg: 'bg-estado-vencida-bg', text: 'text-estado-vencida', Icono: AlertOctagon },
+    naranja:  { bg: 'bg-estado-vencer-bg',  text: 'text-estado-vencer',  Icono: AlertTriangle },
+    amarillo: { bg: 'bg-yellow-50',         text: 'text-yellow-700',     Icono: Clock },
+    verde:    { bg: 'bg-estado-activa-bg',  text: 'text-estado-activa',  Icono: Check },
+    gris:     { bg: 'bg-estado-borrador-bg',text: 'text-estado-borrador',Icono: Minus },
   };
   const c = configs[nivel] ?? configs.gris;
   const texto = dias < 0 ? 'Vencida' : dias === 0 ? 'Hoy' : `${dias}d`;
@@ -69,7 +71,7 @@ export function BadgeAlerta({ nivel, dias }) {
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full
                       text-xs font-texto font-semibold ${c.bg} ${c.text}`}>
-      <span className="text-[10px]">{c.icono}</span>
+      <c.Icono size={12} aria-hidden="true" />
       {texto}
     </span>
   );

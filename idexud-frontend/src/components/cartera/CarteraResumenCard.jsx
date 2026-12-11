@@ -41,20 +41,20 @@ function formatCOP(valor) {
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 export function CarteraResumenSkeleton() {
-  const shimmer = { background: "#F1F5F9", borderRadius: 8 };
+  const shimmer = { background: "var(--color-fondo-2)", borderRadius: 8 };
   return (
     <div style={{
-      background: "#fff", border: "1.5px solid #E2E8F0",
+      background: "var(--color-papel)", border: "1.5px solid var(--color-linea)",
       borderRadius: 20, overflow: "hidden",
       boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
     }}>
-      <div style={{ height: 4, background: "linear-gradient(90deg,#E2E8F0,#F8FAFC)" }} />
+      <div style={{ height: 4, background: "var(--color-linea)" }} />
       <div style={{ padding: "20px 20px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <div style={{ width: 48, height: 48, borderRadius: 12, ...shimmer, flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
             <div style={{ height: 14, ...shimmer, width: "60%", marginBottom: 6 }} />
-            <div style={{ height: 11, ...shimmer, width: "40%", background: "#F8FAFC" }} />
+            <div style={{ height: 11, ...shimmer, width: "40%", background: "var(--color-fondo)" }} />
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
@@ -80,13 +80,12 @@ function StatChip({ label, valor, IconComponent, chipColor, chipBg }) {
       <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
         <IconComponent size={11} style={{ color: chipColor, flexShrink: 0 }} />
         <span style={{
-          fontSize: 9, fontWeight: 700, color: chipColor,
-          letterSpacing: "0.07em", textTransform: "uppercase",
-        }}>
+          fontSize: 11, fontWeight: 700, color: chipColor,
+          }}>
           {label}
         </span>
       </div>
-      <span style={{ fontSize: 13, fontWeight: 700, color: "#0F172A", lineHeight: 1.2 }}>
+      <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-tinta)", lineHeight: 1.2 }}>
         {formatCOP(valor)}
       </span>
     </div>
@@ -107,7 +106,7 @@ export default function CarteraResumenCard({ item }) {
     pct_gestionado,
   } = item;
 
-  const { base: color, light: colorLight } = colorDeEmpresa(corredor_empresa);
+  const { base: color } = colorDeEmpresa(corredor_empresa);
   const inicial = corredor_empresa.charAt(0).toUpperCase();
 
   // Segmentos de la barra (pendiente / abonado / pagado)
@@ -119,15 +118,15 @@ export default function CarteraResumenCard({ item }) {
 
   const estadoLabel =
     pct_pagado >= 100
-      ? { text: "Saldada", color: "#059669", bg: "#ECFDF5" }
+      ? { text: "Saldada", color: "var(--color-ok-2)", bg: "var(--color-ok-fondo)" }
       : pct_gestionado > 50
-      ? { text: "En curso",  color: "#0891B2", bg: "#ECFEFF" }
-      : { text: "Pendiente", color: "#D97706", bg: "#FFFBEB" };
+      ? { text: "En curso",  color: "#0E7490", bg: "#ECFEFF" }
+      : { text: "Pendiente", color: "#B45309", bg: "#FFFBEB" };
 
   return (
     <div style={{
-      background: "#fff",
-      border: "1.5px solid #E8EDF2",
+      background: "var(--color-papel)",
+      border: "1.5px solid var(--color-linea)",
       borderRadius: 20,
       overflow: "hidden",
       boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
@@ -158,7 +157,7 @@ export default function CarteraResumenCard({ item }) {
           <div style={{
             width: 48, height: 48, borderRadius: 13, flexShrink: 0,
             background: `linear-gradient(145deg, ${color}, ${color}AA)`,
-            color: "#fff", display: "flex", alignItems: "center", justifyContent: "center",
+            color: "var(--color-papel)", display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 20, fontWeight: 800,
             boxShadow: `0 3px 10px ${color}30`,
           }}>
@@ -169,14 +168,14 @@ export default function CarteraResumenCard({ item }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{
               margin: "0 0 2px",
-              fontSize: 13, fontWeight: 700, color: "#0F172A",
+              fontSize: 13, fontWeight: 700, color: "var(--color-tinta)",
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
             }}>
               {corredor_empresa}
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <Briefcase size={10} style={{ color: "#94A3B8", flexShrink: 0 }} />
-              <span style={{ fontSize: 11, color: "#94A3B8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <Briefcase size={10} style={{ color: "var(--color-texto-3)", flexShrink: 0 }} />
+              <span style={{ fontSize: 11, color: "var(--color-texto-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {corredor_nombre}
               </span>
             </div>
@@ -185,13 +184,13 @@ export default function CarteraResumenCard({ item }) {
           {/* Badge estado + # pólizas */}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
             <span style={{
-              fontSize: 10, fontWeight: 700, color: estadoLabel.color,
+              fontSize: 11, fontWeight: 700, color: estadoLabel.color,
               background: estadoLabel.bg, padding: "2px 8px",
               borderRadius: 99, whiteSpace: "nowrap",
             }}>
               {estadoLabel.text}
             </span>
-            <span style={{ fontSize: 10, color: "#94A3B8" }}>
+            <span style={{ fontSize: 11, color: "var(--color-texto-3)" }}>
               {total_polizas} {total_polizas === 1 ? "póliza" : "pólizas"}
             </span>
           </div>
@@ -217,8 +216,8 @@ export default function CarteraResumenCard({ item }) {
             label="Pagado"
             valor={total_pagado}
             IconComponent={CheckCircle2}
-            chipColor="#059669"
-            chipBg="#ECFDF5"
+            chipColor="var(--color-ok-2)"
+            chipBg="var(--color-ok-fondo)"
           />
         </div>
 
@@ -229,27 +228,27 @@ export default function CarteraResumenCard({ item }) {
             alignItems: "baseline", marginBottom: 7,
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <TrendingUp size={11} style={{ color: "#94A3B8" }} />
-              <span style={{ fontSize: 11, color: "#64748B", fontWeight: 500 }}>
+              <TrendingUp size={11} style={{ color: "var(--color-texto-3)" }} />
+              <span style={{ fontSize: 11, color: "var(--color-texto-2)", fontWeight: 500 }}>
                 Progreso de cobro
               </span>
             </div>
-            <span style={{ fontSize: 11, fontWeight: 700, color: "#0F172A" }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "var(--color-tinta)" }}>
               {pct_gestionado}
-              <span style={{ fontWeight: 400, color: "#94A3B8", fontSize: 10 }}>% gestionado</span>
+              <span style={{ fontWeight: 400, color: "var(--color-texto-3)", fontSize: 11 }}>% gestionado</span>
             </span>
           </div>
 
           {/* Barra tricolor: pagado | abonado | pendiente */}
           <div style={{
-            height: 7, borderRadius: 99, background: "#F1F5F9",
+            height: 7, borderRadius: 99, background: "var(--color-fondo-2)",
             overflow: "hidden", display: "flex",
           }}>
             {/* Segmento pagado (verde) */}
             {pctPagado > 0 && (
               <div style={{
                 width: `${pctPagado}%`, height: "100%",
-                background: "#10B981", transition: "width 0.6s ease",
+                background: "var(--color-ok)", transition: "width 0.6s ease",
                 borderRadius: pctAbonado === 0 ? 99 : "99px 0 0 99px",
               }} />
             )}
@@ -257,7 +256,7 @@ export default function CarteraResumenCard({ item }) {
             {pctAbonado > 0 && (
               <div style={{
                 width: `${pctAbonado}%`, height: "100%",
-                background: "#38BDF8", transition: "width 0.6s ease",
+                background: "var(--color-info)", transition: "width 0.6s ease",
                 borderRadius: pctPagado === 0 ? "99px 0 0 99px" : 0,
               }} />
             )}
@@ -266,16 +265,16 @@ export default function CarteraResumenCard({ item }) {
           {/* Leyenda de colores */}
           <div style={{ display: "flex", gap: 12, marginTop: 6 }}>
             {[
-              { color: "#10B981", label: `Pagado ${pct_pagado}%` },
-              { color: "#38BDF8", label: `Abonado ${Math.round(pctAbonado)}%` },
-              { color: "#F1F5F9", label: "Pendiente", border: "1px solid #E2E8F0" },
+              { color: "var(--color-ok)", label: `Pagado ${pct_pagado}%` },
+              { color: "var(--color-info)", label: `Abonado ${Math.round(pctAbonado)}%` },
+              { color: "var(--color-fondo-2)", label: "Pendiente", border: "1px solid var(--color-linea)" },
             ].map(({ color: c, label, border }) => (
               <div key={label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                 <div style={{
                   width: 8, height: 8, borderRadius: 99,
                   background: c, border, flexShrink: 0,
                 }} />
-                <span style={{ fontSize: 10, color: "#94A3B8" }}>{label}</span>
+                <span style={{ fontSize: 11, color: "var(--color-texto-3)" }}>{label}</span>
               </div>
             ))}
           </div>
@@ -284,12 +283,12 @@ export default function CarteraResumenCard({ item }) {
         {/* ── Total de cartera ──────────────────────────────────────────────── */}
         <div style={{
           display: "flex", justifyContent: "space-between", alignItems: "center",
-          padding: "10px 14px", background: "#F8FAFC", borderRadius: 12,
+          padding: "10px 14px", background: "var(--color-fondo)", borderRadius: 12,
         }}>
-          <span style={{ fontSize: 11, color: "#64748B", fontWeight: 500 }}>
+          <span style={{ fontSize: 11, color: "var(--color-texto-2)", fontWeight: 500 }}>
             Total cartera
           </span>
-          <span style={{ fontSize: 14, fontWeight: 800, color: "#0F172A" }}>
+          <span style={{ fontSize: 14, fontWeight: 800, color: "var(--color-tinta)" }}>
             {formatCOP(total_cartera)}
           </span>
         </div>

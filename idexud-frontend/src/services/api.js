@@ -1,98 +1,135 @@
 /**
  * src/services/api.js
  * ====================
- * Instancia central de Axios configurada para el backend FastAPI (puerto 8000).
+ * Cliente HTTP central (Axios) para el backend FastAPI.
  *
- * Características:
- *   - baseURL leída desde variable de entorno VITE_API_URL (con fallback a localhost).
- *   - Interceptor de REQUEST: adjunta el token JWT si existe en localStorage.
- *   - Interceptor de RESPONSE: normaliza errores en español con mensaje descriptivo.
- *   - Timeout de 15 segundos para evitar cuelgues silenciosos.
+ * Autenticación (E-04 / E-05 / E-06):
+ *   - Con Keycloak (VITE_KEYCLOAK_ENABLED=true) se envía el JWT del usuario en
+ *     Authorization: Bearer. El backend valida firma, emisor y roles.
+ *   - Sin Keycloak (modo demo, backend con AUTH_MODE=dev) se envía el rol
+ *     elegido en el selector de la demo (header X-Dev-Rol). El backend rechaza
+ *     este modo si AUTH_MODE=keycloak, así que no sirve en producción.
+ *   - El frontend YA NO lleva ninguna API key: cualquier variable VITE_* queda
+ *     en texto plano dentro del JavaScript publicado.
  *
- * Uso en un componente o servicio:
- *   import api from '@/services/api';
- *   const { data } = await api.get('/polizas/', { params: { estado: 'ACTIVA' } });
+ * Nunca se imprimen cabeceras ni tokens en consola (E-07).
  */
 
 import axios from 'axios';
 
-// ── Instancia base ────────────────────────────────────────────────────────────
+export const KEYCLOAK_ENABLED = import.meta.env.VITE_KEYCLOAK_ENABLED === 'true';
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1';
+
+const CLAVE_TOKEN = 'idexud_token';
+const CLAVE_ROL_DEV = 'idexud_dev_rol';
+
+export const sesion = {
+  token: () => localStorage.getItem(CLAVE_TOKEN),
+  guardarToken: (t) => localStorage.setItem(CLAVE_TOKEN, t ?? ''),
+  borrarToken: () => localStorage.removeItem(CLAVE_TOKEN),
+  rolDev: () => localStorage.getItem(CLAVE_ROL_DEV) || 'ADMIN',
+  guardarRolDev: (rol) => localStorage.setItem(CLAVE_ROL_DEV, rol),
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1',
-  timeout: 15_000,
-  headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-  },
+  baseURL: API_URL,
+  timeout: 30_000,
+  headers: { Accept: 'application/json' },
+  // Listas como ids=1&ids=2 (lo que espera FastAPI), no ids[]=1&ids[]=2
+  paramsSerializer: { indexes: null },
 });
 
-// ── Interceptor de REQUEST: adjuntar credenciales ────────────────────────────
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('idexud_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+api.interceptors.request.use((config) => {
+  const token = sesion.token();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  } else if (!KEYCLOAK_ENABLED) {
+    config.headers['X-Dev-Rol'] = sesion.rolDev();
+  }
+  return config;
+});
 
-    const apiKey = import.meta.env.VITE_API_KEY;
-    if (apiKey) {
-      config.headers['X-API-Key'] = apiKey;
-    }
-
-    // ── DEBUG (remover en producción) ─────────────────────────────────────────
-    console.log(
-      `[API] ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`,
-      '\n  X-API-Key presente:', !!config.headers['X-API-Key'],
-      '\n  VITE_API_KEY definida:', !!import.meta.env.VITE_API_KEY,
-      '\n  headers completos:', JSON.stringify(config.headers),
-    );
-    // ─────────────────────────────────────────────────────────────────────────
-
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
-
-// ── Interceptor de RESPONSE: normalizar errores ───────────────────────────────
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const status = error.response?.status;
-    const detail = error.response?.data?.detail;
+    let detail = error.response?.data?.detail;
 
-    // Mensajes en español según el código HTTP
+    // Las descargas (responseType blob) traen el error como Blob JSON.
+    if (error.response?.data instanceof Blob) {
+      try {
+        detail = JSON.parse(await error.response.data.text())?.detail;
+      } catch { /* sin detalle legible */ }
+    }
+
     const mensajes = {
       400: 'Solicitud inválida. Revise los datos enviados.',
-      401: 'Su sesión ha expirado. Por favor inicie sesión nuevamente.',
+      401: 'Su sesión expiró. Inicie sesión nuevamente.',
       403: 'No tiene permisos para realizar esta acción.',
       404: 'El recurso solicitado no fue encontrado.',
-      409: detail ?? 'Ya existe un registro con estos datos.',
-      422: detail ?? 'Los datos enviados no son válidos.',
+      409: 'Ya existe un registro con estos datos.',
+      413: 'El archivo es demasiado grande.',
+      422: 'Los datos enviados no son válidos.',
       500: 'Error interno del servidor. Contacte al administrador.',
       503: 'El servidor no está disponible. Intente más tarde.',
     };
 
-    // Enriquecer el error con mensaje legible
     error.mensajeUsuario =
       (typeof detail === 'string' ? detail : null)
       ?? mensajes[status]
-      ?? `Error inesperado (código ${status ?? 'desconocido'}).`;
+      ?? (error.code === 'ECONNABORTED'
+        ? 'El servidor tardó demasiado en responder.'
+        : 'No hay conexión con el servidor.');
 
-    // Redirigir al login si el token expiró
-    if (status === 401) {
-      localStorage.removeItem('idexud_token');
-      // window.location.href = '/login';  // Descomentar al implementar auth
-    }
-
+    if (status === 401 && KEYCLOAK_ENABLED) sesion.borrarToken();
     return Promise.reject(error);
   },
 );
 
 export default api;
 
-// ── Helpers tipados por recurso ───────────────────────────────────────────────
-// Importar estos en los componentes en lugar de usar api directamente,
-// para centralizar las rutas y facilitar refactors futuros.
+// ── Descarga de archivos (ZIP, PDF, Excel, ICS) con las credenciales ─────────
+function nombreDesdeCabecera(response, porDefecto) {
+  const cd = response.headers['content-disposition'] || '';
+  const utf8 = cd.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8) return decodeURIComponent(utf8[1]);
+  const simple = cd.match(/filename="?([^";]+)"?/i);
+  return simple?.[1] ?? porDefecto;
+}
+
+export async function descargarArchivo(ruta, nombrePorDefecto, params) {
+  const response = await api.get(ruta, { params, responseType: 'blob', timeout: 120_000 });
+  const url = URL.createObjectURL(response.data);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombreDesdeCabecera(response, nombrePorDefecto);
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    a.remove();
+  }, 500);
+}
+
+/** Abre un documento (PDF/imagen) en una pestaña nueva usando las credenciales. */
+export async function verArchivo(ruta) {
+  const ventana = window.open('', '_blank');
+  try {
+    const response = await api.get(ruta, { params: { inline: true }, responseType: 'blob' });
+    const url = URL.createObjectURL(response.data);
+    if (ventana) ventana.location.href = url;
+    else window.location.href = url;
+  } catch (e) {
+    ventana?.close();
+    throw e;
+  }
+}
+
+// ── Helpers por recurso ───────────────────────────────────────────────────────
+
+export const authApi = {
+  yo: () => api.get('/me'),
+};
 
 export const polizasApi = {
   listar: (params) => api.get('/polizas/', { params }),
@@ -102,18 +139,94 @@ export const polizasApi = {
   eliminar: (id) => api.delete(`/polizas/${id}`),
   anular: (id, motivo) => api.delete(`/polizas/${id}`, { params: { motivo } }),
   stats: () => api.get('/polizas/dashboard/stats'),
+  historial: (id) => api.get(`/polizas/${id}/historial`),
+  sugerenciasProyecto: (id) => api.get(`/polizas/${id}/sugerencias-proyecto`),
+  vincularProyecto: (id, proyectoId) => api.put(`/polizas/${id}/proyecto`, { proyecto_siexud_id: proyectoId }),
+  crearEnlaceCorredor: (id, body) => api.post(`/polizas/${id}/enlace-corredor`, body),
+  crearEnlacesEnBloque: (body) => api.post('/polizas/enlaces-corredor', body),
+  expediente: (id, numero) => descargarArchivo(`/polizas/${id}/expediente.zip`, `expediente-${numero ?? id}.zip`),
+  extraerPdf: (archivo) => {
+    const fd = new FormData();
+    fd.append('archivo', archivo);
+    return api.post('/polizas/extraer-pdf', fd, { timeout: 180_000 });
+  },
+};
+
+export const documentosApi = {
+  listar: (polizaId) => api.get(`/polizas/${polizaId}/documentos`),
+  subir: (polizaId, archivo, tipo, descripcion) => {
+    const fd = new FormData();
+    fd.append('archivo', archivo);
+    fd.append('tipo', tipo);
+    if (descripcion) fd.append('descripcion', descripcion);
+    return api.post(`/polizas/${polizaId}/documentos`, fd, { timeout: 120_000 });
+  },
+  ver: (id) => verArchivo(`/documentos/${id}/descargar`),
+  descargar: (id, nombre) => descargarArchivo(`/documentos/${id}/descargar`, nombre),
+  eliminar: (id) => api.delete(`/documentos/${id}`),
+};
+
+export const alertasApi = {
+  listar: (params) => api.get('/alertas', { params }),
+  stats: () => api.get('/alertas/stats'),
+  actualizar: (id, body) => api.patch(`/alertas/${id}`, body),
+  marcarLeidas: () => api.post('/alertas/marcar-leidas'),
 };
 
 export const schedulerApi = {
-  estado: () => api.get('/health/scheduler', { baseURL: 'http://localhost:8000' }),
-  ejecutar: () => api.post('/admin/scheduler/ejecutar-alertas', null, {
-    baseURL: 'http://localhost:8000',
-  }),
+  estado: () => api.get('/admin/scheduler'),
+  ejecutar: (tarea) => api.post(`/admin/scheduler/${tarea}/ejecutar`, null, { timeout: 300_000 }),
+};
+
+export const auditoriaApi = {
+  listar: (params) => api.get('/auditoria', { params }),
+};
+
+export const siniestrosApi = {
+  listar: (params) => api.get('/siniestros', { params }),
+  crear: (body) => api.post('/siniestros', body),
+  actualizar: (id, body) => api.patch(`/siniestros/${id}`, body),
+};
+
+export const configuracionApi = {
+  listar: () => api.get('/configuracion'),
+  guardar: (clave, valor) => api.put(`/configuracion/${clave}`, { valor }),
+};
+
+export const analiticaApi = {
+  tablero: () => api.get('/dashboard/ejecutivo'),
+  cobertura: () => api.get('/cobertura'),
+  coberturaProyecto: (id) => api.get(`/proyectos/${id}/cobertura`),
+  guardarRequisitos: (id, requisitos) => api.put(`/proyectos/${id}/requisitos`, requisitos),
+  simularProrroga: (body) => api.post('/simulador/prorroga', body),
+  riesgo: () => api.get('/riesgo'),
+  vincularTodas: () => api.post('/admin/vincular-proyectos', null, { timeout: 120_000 }),
+  secopHallazgos: (params) => api.get('/secop/hallazgos', { params }),
+  secopSincronizar: () => api.post('/secop/sincronizar', null, { timeout: 300_000 }),
+  secopProyecto: (id) => api.get(`/proyectos/${id}/secop`),
+  mapa: () => api.get('/mapa/departamentos'),
+  buscar: (q) => api.get('/buscar', { params: { q } }),
+  calendarioIcs: () => descargarArchivo('/calendario/vencimientos.ics', 'vencimientos-idexud.ics'),
+  informePdf: () => descargarArchivo('/reportes/informe.pdf', 'informe-idexud.pdf'),
+  expedienteProyecto: (id) => descargarArchivo(`/proyectos/${id}/expediente.zip`, `expediente-proyecto-${id}.zip`),
+};
+
+export const asistenteApi = {
+  estado: () => api.get('/ia/estado'),
+  // La IA local (Ollama) puede tardar; se da hasta 5 minutos
+  preguntar: (pregunta) => api.post('/asistente', { pregunta }, { timeout: 300_000 }),
+};
+
+export const reportesApi = {
+  excelCartera: () => descargarArchivo('/reportes/excel', 'cartera-idexud.xlsx'),
+  // Solo las pólizas seleccionadas en el listado (acción masiva)
+  excelSeleccion: (ids) => descargarArchivo('/reportes/excel', 'polizas-seleccion-idexud.xlsx', { ids }),
 };
 
 export const aseguradorasApi = {
   listar: () => api.get('/aseguradoras'),
   crear: (body) => api.post('/aseguradoras/', body),
+  actualizar: (id, body) => api.put(`/aseguradoras/${id}`, body),
   eliminar: (id) => api.delete(`/aseguradoras/${id}`),
 };
 
@@ -125,20 +238,21 @@ export const contratistasApi = {
 export const seedApi = {
   demo: () => api.post('/seed/demo'),
 };
+
 export const checklistApi = {
-  obtener:    (polizaId) => api.get(`/polizas/${polizaId}/checklist`),
+  obtener: (polizaId) => api.get(`/polizas/${polizaId}/checklist`),
   actualizar: (polizaId, cambios) => api.patch(`/polizas/${polizaId}/checklist`, cambios),
 };
 
 export const anexosApi = {
   listar: (polizaId) => api.get(`/polizas/${polizaId}/anexos`),
-  crear:  (polizaId, body) => api.post(`/polizas/${polizaId}/anexos`, body),
+  crear: (polizaId, body) => api.post(`/polizas/${polizaId}/anexos`, body),
 };
 
 export const carteraApi = {
-  listar:     (params)      => api.get('/cartera/', { params }),
-  resumen:    ()            => api.get('/cartera/resumen'),
-  obtener:    (id)          => api.get(`/cartera/${id}`),
+  listar: (params) => api.get('/cartera/', { params }),
+  resumen: () => api.get('/cartera/resumen'),
+  obtener: (id) => api.get(`/cartera/${id}`),
   actualizar: (id, cambios) => api.patch(`/cartera/${id}`, cambios),
 };
 
@@ -153,18 +267,22 @@ export const solicitudesApi = {
   obtener: (id) => api.get(`/solicitudes/${id}`),
 };
 
-// TODO: Conectar motor de alertas — implementar cuando el ingeniero de TI
-//       configure el scheduler y el servicio SMTP/Twilio (ver notificaciones_interface.py).
-export const alertasApi = {
-  listar: (params) => api.get('/alertas/', { params }),
-  stats:  ()       => api.get('/alertas/stats'),
-};
-
 export const siexudApi = {
-  sincronizar: () => api.post('/sincronizar'),
+  sincronizar: () => api.post('/sincronizar', null, { timeout: 300_000 }),
 };
 
 export const proyectosApi = {
   listar: (params) => api.get('/proyectos', { params }),
   opciones: (q) => api.get('/proyectos/opciones', { params: q ? { q } : {} }),
+};
+
+// ── Portal público del corredor (sin sesión; el token del enlace es la credencial)
+const apiPublica = axios.create({ baseURL: API_URL, timeout: 120_000 });
+export const portalApi = {
+  ver: (token) => apiPublica.get(`/portal/${encodeURIComponent(token)}`),
+  subir: (token, archivo) => {
+    const fd = new FormData();
+    fd.append('archivo', archivo);
+    return apiPublica.post(`/portal/${encodeURIComponent(token)}/documento`, fd);
+  },
 };

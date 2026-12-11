@@ -176,7 +176,7 @@ function generarPDF(sol) {
   );
 
   campoPar(
-    'Centro de Costos / Área', sol.centro_costos ?? 'PMO — Unidad Ejecutora',
+    'Centro de Costos / Área', sol.centro_costos ?? 'PMO, Unidad Ejecutora',
     'Monto Asegurado',         formatCOP(sol.monto_asegurado),
   );
 
@@ -250,14 +250,14 @@ export default function SolicitudDetailModal({ isOpen, onClose, solicitud }) {
       >
 
         {/* ── CABECERA ──────────────────────────────────────────────── */}
-        <div className="bg-gradient-to-br from-[#CC6628] to-[#a0511f] px-6 pt-5 pb-5">
+        <div className="bg-ud-naranja-fuerte px-6 pt-5 pb-5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
                 <FileText size={18} className="text-white" />
               </div>
               <div>
-                <p className="text-white/70 text-[10px] font-semibold uppercase tracking-widest">
+                <p className="text-white/70 text-[11px] font-semibold">
                   Comprobante de Radicación PMO
                 </p>
                 <p className="text-white font-bold text-base leading-snug mt-0.5">
@@ -275,10 +275,10 @@ export default function SolicitudDetailModal({ isOpen, onClose, solicitud }) {
 
           {/* Código comprobante resaltado */}
           <div className="mt-4 bg-white/10 border border-white/25 rounded-xl px-4 py-3">
-            <p className="text-white/60 text-[9px] uppercase tracking-[0.15em] font-bold mb-1">
+            <p className="text-white/60 text-[11px] font-bold mb-1">
               Código Comprobante
             </p>
-            <p className="font-mono text-white font-bold text-2xl tracking-[0.12em]">
+            <p className="font-mono text-white font-bold text-2xl">
               {solicitud.codigo_comprobante ?? '—'}
             </p>
           </div>
@@ -292,24 +292,24 @@ export default function SolicitudDetailModal({ isOpen, onClose, solicitud }) {
             <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${badgeCls}`}>
               {solicitud.estado ?? '—'}
             </span>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500">
               {TIPO_LABEL[solicitud.tipo_garantia] ?? solicitud.tipo_garantia ?? '—'}
             </span>
           </div>
 
           {/* Centro de Costos */}
           <div>
-            <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-1">
+            <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-1">
               Centro de Costos / Área
             </p>
             <p className="text-sm text-gray-700">
-              {solicitud.centro_costos ?? 'PMO — Unidad Ejecutora'}
+              {solicitud.centro_costos ?? 'PMO, Unidad Ejecutora'}
             </p>
           </div>
 
           {/* Descripción */}
           <div>
-            <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-1">
+            <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-1">
               Descripción del Objeto
             </p>
             <p className="text-sm text-gray-700 leading-relaxed">
@@ -319,20 +319,20 @@ export default function SolicitudDetailModal({ isOpen, onClose, solicitud }) {
 
           {/* Monto */}
           <div className="bg-orange-50 border border-orange-100 rounded-xl px-4 py-3">
-            <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-0.5">
+            <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-0.5">
               Monto Asegurado
             </p>
             <p className="text-xl font-bold text-gray-800">
               {solicitud.monto_asegurado != null
                 ? formatCOP(solicitud.monto_asegurado)
-                : <span className="text-sm font-normal text-gray-400">Sin definir</span>
+                : <span className="text-sm font-normal text-gray-500">Sin definir</span>
               }
             </p>
           </div>
 
           {/* Enlace NextCloud */}
           <div>
-            <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-1">
+            <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-1">
               Soporte Documental (NextCloud)
             </p>
             {solicitud.enlace_nextcloud ? (
@@ -340,20 +340,20 @@ export default function SolicitudDetailModal({ isOpen, onClose, solicitud }) {
                 href={solicitud.enlace_nextcloud}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-[#CC6628] hover:text-[#a0511f] hover:underline font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm text-ud-naranja-fuerte hover:text-ud-naranja-dark hover:underline font-medium transition-colors"
               >
                 <ExternalLink size={13} />
                 Ver documentos en NextCloud
               </a>
             ) : (
-              <p className="text-sm text-gray-400 italic">Sin enlace registrado.</p>
+              <p className="text-sm text-gray-500 italic">Sin enlace registrado.</p>
             )}
           </div>
 
           {/* Metadatos: creado por + fecha */}
           <div className="grid grid-cols-2 gap-4 pt-1 border-t border-gray-100">
             <div>
-              <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-1">
+              <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-1">
                 Creado por
               </p>
               <p className="text-xs text-gray-700 break-all">
@@ -361,7 +361,7 @@ export default function SolicitudDetailModal({ isOpen, onClose, solicitud }) {
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-[#CC6628] uppercase tracking-wider mb-1">
+              <p className="text-[11px] font-bold text-ud-naranja-fuerte mb-1">
                 Fecha de Creación
               </p>
               <p className="text-xs text-gray-700 capitalize">
@@ -382,7 +382,7 @@ export default function SolicitudDetailModal({ isOpen, onClose, solicitud }) {
 
           <button
             onClick={() => generarPDF(solicitud)}
-            className="inline-flex items-center gap-2 bg-[#CC6628] hover:bg-[#a0511f] active:scale-95 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-all shadow-sm shadow-orange-200"
+            className="inline-flex items-center gap-2 bg-ud-naranja-fuerte hover:bg-ud-naranja-dark active:scale-95 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition shadow-sm shadow-orange-200"
           >
             <Download size={15} />
             Descargar Comprobante PDF

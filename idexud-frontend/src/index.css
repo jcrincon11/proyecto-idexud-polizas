@@ -1,6 +1,60 @@
+/* Hallmark · checked: 2026-12-11 · genre: modern-minimal (inferred) · shape: app screen
+ * floor: 563 FAIL / 19 REFLEX before, 4 FAIL / 10 REFLEX after (render, 8 routes); kept: links 89/89, fields 46/46 · fixed: 2a, 10a, 19, 26a, 27, 30a, 33, 34, 40, 48, 54, 63, 67, 75 · structural: DashboardHeader lightened, mobile drawer
+ * dropped: inline onFocus/onBlur/onMouseEnter style handlers in AseguradorasList and ExportButton · replaced by CSS :hover and :focus-visible
+ * built: the project · redesign: polish · v2.0.0 */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ── Tokens: colores por función (los de marca viven en tailwind.config.js) ── */
+:root {
+  --color-papel: #FFFFFF;
+  --color-fondo: #F8FAFC;
+  --color-fondo-2: #F1F5F9;
+  --color-linea: #E2E8F0;
+  --color-linea-fuerte: #CBD5E1;
+  --color-tinta: #0F172A;
+  --color-tinta-2: #1E293B;
+  --color-texto-2: #475569;
+  --color-texto-3: #5B6779;      /* antes #94A3B8 (2,6:1); ahora 5,6:1 sobre blanco */
+  --color-ok: #059669;
+  --color-ok-2: #047857;
+  --color-ok-fondo: #ECFDF5;
+  --color-ok-linea: #D1FAE5;
+  --color-info: #0284C7;
+  --color-info-2: #2563EB;
+  --color-peligro: #DC2626;
+  --color-peligro-2: #991B1B;
+  --color-peligro-fondo: #FEF2F2;
+  --color-peligro-linea: #FECACA;
+  --color-oscuro: #1A1A1A;
+  --color-marca: #CC6628;
+  --color-marca-fuerte: #B3561F;  /* relleno con texto blanco: 4,9:1 */
+  --color-foco: #B3561F;
+  --color-barra: #8C8C8C;
+  --color-barra-hover: #595959;
+}
+
+html, body { overflow-x: clip; }
+
+/* Foco visible e instantáneo en todo lo interactivo (teclado) */
+:where(a, button, input, select, textarea, summary, [tabindex], [role="button"]):focus-visible {
+  outline: 2px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+::selection { background: var(--color-marca); color: var(--color-papel); }
+html { caret-color: var(--color-marca); scrollbar-color: var(--color-barra) transparent; }
+
+/* Quien pide menos movimiento en su sistema no ve animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* ── Reset y base ─────────────────────────────────────────────────────────── */
 @layer base {
@@ -23,11 +77,11 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #A6A6A6;
+    background: var(--color-barra);
     border-radius: 99px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #595959;
+    background: var(--color-barra-hover);
   }
 }
 
@@ -36,31 +90,25 @@
 
   /* Tarjeta base del sistema */
   .ud-card {
-    @apply bg-white rounded-xl shadow-ud-card border border-gray-100
-           transition-shadow duration-200;
-  }
-  .ud-card:hover {
-    @apply shadow-ud-hover;
+    @apply bg-white rounded-xl shadow-ud-card border border-gray-200;
   }
 
   /* Botón primario naranja */
   .btn-primary {
     @apply inline-flex items-center gap-2 px-4 py-2.5 rounded-lg
-           bg-ud-naranja text-white font-texto font-medium text-sm
-           hover:bg-ud-naranja-dark active:scale-95
-           transition-all duration-150 shadow-sm hover:shadow-md
-           focus:outline-none focus-visible:ring-2 focus-visible:ring-ud-naranja
-           focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+           bg-ud-naranja-fuerte text-white font-texto font-medium text-sm whitespace-nowrap
+           hover:bg-ud-naranja-dark active:bg-ud-naranja-dark
+           transition-colors duration-150 shadow-sm
+           disabled:bg-gray-200 disabled:text-gray-700 disabled:shadow-none disabled:cursor-not-allowed;
   }
 
   /* Botón secundario */
   .btn-secondary {
     @apply inline-flex items-center gap-2 px-4 py-2.5 rounded-lg
-           bg-white text-ud-gris border border-gray-200 font-texto font-medium text-sm
-           hover:bg-ud-gris-50 hover:border-gray-300 active:scale-95
-           transition-all duration-150
-           focus:outline-none focus-visible:ring-2 focus-visible:ring-ud-gris-claro
-           focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+           bg-white text-gray-800 border border-gray-300 font-texto font-medium text-sm whitespace-nowrap
+           hover:bg-ud-gris-50 hover:border-gray-400 active:bg-gray-100
+           transition-colors duration-150
+           disabled:text-gray-500 disabled:bg-gray-50 disabled:cursor-not-allowed;
   }
 
   /* Badge de estado de póliza */
@@ -79,11 +127,12 @@
 
   /* Input de formulario */
   .ud-input {
-    @apply w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white
-           font-texto text-sm text-ud-gris
-           placeholder:text-ud-gris-claro
+    @apply w-full px-3 py-2.5 rounded-lg border border-ud-borde-campo bg-white
+           font-texto text-sm text-gray-800
+           placeholder:text-gray-500
            focus:outline-none focus:ring-2 focus:ring-ud-naranja/30
-           focus:border-ud-naranja transition-colors duration-150;
+           focus:border-ud-naranja transition-colors duration-150
+           disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed;
   }
 
   /* Label de formulario */

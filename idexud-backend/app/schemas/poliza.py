@@ -6,7 +6,6 @@ Schemas Pydantic v2 para el recurso Póliza.
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Optional
 
 from pydantic import (
     Field,
@@ -14,7 +13,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from pydantic.functional_validators import AfterValidator
 
 from app.models.poliza import EstadoCartera, EstadoPoliza, ModalidadGarantia, TipoPoliza
 from app.schemas.corredor import CorredorResumen  # noqa: F401 — re-exportado
@@ -93,7 +91,7 @@ class ChecklistResumen(SchemaBase):
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# BASE 
+# BASE
 # ═════════════════════════════════════════════════════════════════════════════
 
 class PolizaBase(SchemaBase):
@@ -115,6 +113,7 @@ class PolizaBase(SchemaBase):
     aseguradora_id: int = Field(..., gt=0)
     contratista_id: int = Field(..., gt=0)
     corredor_id: int | None = Field(default=None, gt=0)
+    proyecto_siexud_id: int | None = Field(default=None, gt=0)
     poliza_anterior_id: int | None = Field(default=None, gt=0)
 
     @field_validator("numero_poliza")
@@ -177,6 +176,7 @@ class PolizaUpdate(SchemaBase):
     aseguradora_id: int | None = Field(default=None, gt=0)
     contratista_id: int | None = Field(default=None, gt=0)
     corredor_id: int | None = Field(default=None, gt=0)
+    proyecto_siexud_id: int | None = Field(default=None, gt=0)
     poliza_anterior_id: int | None = Field(default=None, gt=0)
     fecha_radicacion: date | None = None
     fecha_aprobacion: date | None = None
@@ -217,6 +217,7 @@ class PolizaResponse(SchemaBase):
     aseguradora_id: int | None = None
     contratista_id: int | None = None
     corredor_id: int | None = None
+    proyecto_siexud_id: int | None = None
     contratista: ContratistaResumen | None = None
     modificado_por: str | None = None
     centro_costo_solicitante: str | None = None
@@ -327,7 +328,20 @@ class PolizaResponse(SchemaBase):
         return "verde"
 
 
+class ProyectoResumen(SchemaBase):
+    id: int
+    numero_interno: int
+    numero_externo: str | None = None
+    nombre: str
+    entidad_contratante: str | None = None
+    estado: str | None = None
+    fecha_fin_vigente: date | None = None
+    valor_vigente: Decimal | None = None
+    correo_principal: str | None = None
+
+
 class PolizaResponseDetalle(PolizaResponse):
+    proyecto_siexud: ProyectoResumen | None = None
     aseguradora: AseguradoraResumen | None = None
     contratista: ContratistaResumen | None = None
     corredor: CorredorResumen | None = None

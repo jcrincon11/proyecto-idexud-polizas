@@ -18,7 +18,7 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select, or_
+from sqlalchemy import Integer, func, select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -83,6 +83,7 @@ class PolizaService:
                 selectinload(Poliza.siniestros),
                 selectinload(Poliza.checklist),
                 selectinload(Poliza.alertas),
+                selectinload(Poliza.proyecto_siexud),
             )
         )
 
@@ -161,7 +162,7 @@ class PolizaService:
     async def crear(
         self,
         payload: PolizaCreate,
-        modificado_por: str | None = None,  # TODO: Integrar con servicio de Auth — recibir current_user["email"]
+        modificado_por: str | None = None,
     ) -> PolizaResponseDetalle:
         """
         Crea una nueva póliza y su checklist de expedición vacío.
@@ -203,6 +204,22 @@ class PolizaService:
             alertas_enviadas=0,
             modificado_por=modificado_por,
         )
+        # Vincular automáticamente con el proyecto SIEXUD si la coincidencia es clara
+        if poliza.proyecto_siexud_id is None and poliza.numero_contrato:
+            from app.models.contratista import Contratista
+            from app.services import emparejamiento as emp
+
+            contratista = await self.db.get(Contratista, poliza.contratista_id)
+            candidatos = emp.mejores(
+                poliza.numero_contrato,
+                contratista.nombre_razon_social if contratista else None,
+                poliza.valor_contrato,
+                await emp.cargar_proyectos(self.db),
+                limite=2,
+            )
+            if emp.es_automatico(candidatos):
+                poliza.proyecto_siexud_id = candidatos[0].proyecto_id
+
         self.db.add(poliza)
         await self.db.flush()  # Obtiene el ID sin hacer commit aún
 
@@ -259,6 +276,7 @@ class PolizaService:
         vence_antes_de: date | None = None,
         vence_despues_de: date | None = None,
         solo_por_vencer_dias: int | None = None,  # Pólizas que vencen en X días
+        ordenar: str = "vencimiento",
     ) -> PolizaListResponse:
         """
         Lista pólizas con paginación y filtros combinables.
@@ -336,10 +354,13 @@ class PolizaService:
         total = (await self.db.execute(stmt_count)).scalar_one()
 
         # ── Paginación y orden ────────────────────────────────────────────────
+        # El orden va en SQL para que aplique a todas las pólizas y no solo a
+        # la página actual (antes el navegador ordenaba sus 20 filas).
         offset = (pagina - 1) * por_pagina
+        stmt_base, orden = self._orden_listado(stmt_base, ordenar)
         stmt_paginado = (
             stmt_base
-            .order_by(Poliza.vigencia_hasta.asc(), Poliza.id.desc())
+            .order_by(*orden)
             .offset(offset)
             .limit(por_pagina)
         )
@@ -354,6 +375,29 @@ class PolizaService:
             items=[PolizaResponse.model_validate(p) for p in polizas],
         )
 
+    @staticmethod
+    def _orden_listado(stmt, ordenar: str):
+        """Devuelve (stmt, columnas de orden) según la opción elegida en la UI."""
+        if ordenar == "reciente":
+            return stmt, (Poliza.created_at.desc(), Poliza.id.desc())
+        if ordenar == "antigua":
+            return stmt, (Poliza.created_at.asc(), Poliza.id.asc())
+        if ordenar == "valor":
+            return stmt, (Poliza.valor_asegurado.desc().nulls_last(), Poliza.id.desc())
+        if ordenar == "progreso":
+            pasos = [
+                ChecklistExpedicion.paso1_solicitud_recibida, ChecklistExpedicion.paso2_docs_verificados,
+                ChecklistExpedicion.paso3_borrador_revisado, ChecklistExpedicion.paso4_aprobada_juridica,
+                ChecklistExpedicion.paso5_emitida_aseguradora, ChecklistExpedicion.paso6_radicada_idexud,
+                ChecklistExpedicion.paso7_ingresada_sistema, ChecklistExpedicion.paso8_supervisor_notificado,
+                ChecklistExpedicion.paso9_incluida_cartera, ChecklistExpedicion.paso10_archivada,
+            ]
+            completados = sum(func.coalesce(paso.cast(Integer), 0) for paso in pasos)
+            stmt = stmt.outerjoin(ChecklistExpedicion, ChecklistExpedicion.poliza_id == Poliza.id)
+            return stmt, (completados.desc(), Poliza.id.desc())
+        # "vencimiento" (por defecto): lo que vence primero arriba
+        return stmt, (Poliza.vigencia_hasta.asc(), Poliza.id.desc())
+
     # ──────────────────────────────────────────────────────────────────────────
     # UPDATE — actualización parcial (PATCH)
     # ──────────────────────────────────────────────────────────────────────────
@@ -362,7 +406,7 @@ class PolizaService:
         self,
         poliza_id: int,
         payload: PolizaUpdate,
-        modificado_por: str | None = None,  # TODO: Integrar con servicio de Auth — recibir current_user["email"]
+        modificado_por: str | None = None,
     ) -> PolizaResponseDetalle:
         """
         Actualiza solo los campos presentes en el payload (PATCH semántico).
@@ -418,7 +462,7 @@ class PolizaService:
         self,
         poliza_id: int,
         motivo: str,
-        modificado_por: str | None = None,  # TODO: Integrar con servicio de Auth — recibir current_user["email"]
+        modificado_por: str | None = None,
     ) -> PolizaResponse:
         """
         Anula una póliza (eliminación lógica, no borra el registro).

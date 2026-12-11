@@ -1,73 +1,66 @@
-# 🚀 Sistema de Gestión de Pólizas - IDEXUD
+# Sistema de Gestión de Pólizas — IDEXUD
 
-Este repositorio contiene el código fuente del sistema integrado de seguimiento de pólizas y gestión de cartera para la Oficina de Extensión-IDEXUD.
+Sistema de seguimiento de pólizas y gestión de cartera para la Oficina de Extensión (IDEXUD) de la Universidad Distrital.
 
-## 🛠️ Stack Tecnológico
+## Stack
 
-- **Frontend:** SPA en React 18 con Vite 5 y Tailwind CSS.
-- **Backend:** API REST con FastAPI (Python 3.14) ejecutado sobre Uvicorn.
-- **Base de Datos:** PostgreSQL 16 (Alpine).
-- **Infraestructura:** Despliegue de base de datos mediante Docker Compose.
+- **Frontend:** React 18, Vite 5, Tailwind CSS y Recharts. En Docker lo sirve nginx.
+- **Backend:** FastAPI con SQLAlchemy async, Alembic y APScheduler. Probado con Python 3.12 a 3.14; la imagen Docker usa 3.13.
+- **Base de datos:** PostgreSQL 16.
+- **Autenticación:** Keycloak (SSO de la Universidad) o modo demo con selector de rol.
+- **Opcional:** lectura de pólizas en PDF con Claude (`ANTHROPIC_API_KEY`).
 
-## ⚙️ Configuración Previa (Variables de Entorno)
-
-Para probar el sistema de manera local, asegúrate de configurar el archivo `.env.local` en la carpeta del frontend, especialmente para el manejo del acceso:
-
-- **Entorno de desarrollo rápido:** Si la variable `VITE_KEYCLOAK_ENABLED=false`, el sistema funciona normal sin pedir credenciales.
-- **Entorno con Autenticación Institucional:** Para habilitar el login, debes cambiar a `VITE_KEYCLOAK_ENABLED=true` y añadir las credenciales de la Universidad.
-
-## 💻 ¿Cómo correr el programa en un PC local?
-
-Actualmente, la base de datos está dockerizada, mientras que el backend y frontend se ejecutan localmente. Necesitarás tener instalados Docker, Python 3.14 y Node.js.
-
-### 1. Levantar la Base de Datos (Docker)
-
-La configuración de contenedores se encuentra dentro de la carpeta del backend.
-
-- Abre una terminal en la raíz del proyecto y navega al backend:
+## Opción A — Todo con Docker (un solo comando)
 
 ```bash
 cd idexud-backend
+cp .env.example .env          # ajusta contraseñas y, si aplica, Keycloak / correo / IA
+docker compose up -d --build
 ```
 
-- Levanta los servicios de PostgreSQL y pgAdmin:
+| Servicio | URL |
+|---|---|
+| Aplicación | http://localhost:8080 (`WEB_PORT` para cambiarlo) |
+| API (Swagger) | http://localhost:8000/docs |
+| pgAdmin (opcional) | `docker compose --profile herramientas up -d pgadmin` → http://localhost:5050 |
+
+La API aplica las migraciones (`alembic upgrade head`) cada vez que arranca. Los documentos subidos quedan en el volumen `idexud_uploads_data`.
+
+## Opción B — Desarrollo local
+
+Necesitas Docker (para la base), Python 3.12 o superior y Node.js 20 o superior.
 
 ```bash
-docker-compose up -d
-```
+# 1. Base de datos
+cd idexud-backend
+cp .env.example .env
+docker compose up -d postgres
 
-### 2. Levantar el Backend (API REST)
+# 2. Backend
+python -m venv .venv && .venv/Scripts/activate   # en Linux/Mac: source .venv/bin/activate
+pip install -r requirements-dev.txt
+alembic upgrade head
+uvicorn app.main:app --reload                     # http://localhost:8000
 
-En la misma terminal (dentro de `idexud-backend`), asegúrate de tener tu entorno virtual activo.
-
-- Instala las dependencias si no lo has hecho:
-
-```bash
-pip install -r requirements.txt
-```
-
-- Inicia el servidor local apuntando al entrypoint correcto:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-(La API quedará expuesta, por defecto, en el puerto 8000).
-
-### 3. Levantar el Frontend (Interfaz Web)
-
-Abre una nueva terminal en la raíz del proyecto y dirígete al frontend (ajusta el nombre de la carpeta según corresponda, ej: `cd idexud-frontend`).
-
-- Instala los paquetes de Node:
-
-```bash
+# 3. Frontend (otra terminal)
+cd idexud-frontend
+cp .env.example .env.local
 npm install
+npm run dev                                       # http://localhost:5173
 ```
 
-- Arranca el entorno de desarrollo:
+### Modos de acceso
+
+- **Demo** (`AUTH_MODE=dev` en el backend y `VITE_KEYCLOAK_ENABLED=false` en el frontend): no hay login y un selector permite cambiar de rol (Admin, PMO, Jurídica, Financiera). El backend no arranca en este modo si `AMBIENTE=production`.
+- **Institucional** (`AUTH_MODE=keycloak` y `VITE_KEYCLOAK_ENABLED=true`): login con el SSO. Los roles se toman del token según `KEYCLOAK_ROLE_MAP`.
+
+## Pruebas y calidad
 
 ```bash
-npm run dev
+cd idexud-backend
+pytest -q              # 61 pruebas; crean y usan una base aparte <base>_test
+ruff check app tests
+pip-audit -r requirements.txt
 ```
 
-(La terminal te indicará la ruta de localhost para abrir la plataforma en tu navegador).
+El workflow `.github/workflows/ci.yml` corre todo esto en cada push y pull request, junto con el build del frontend y `npm audit`.

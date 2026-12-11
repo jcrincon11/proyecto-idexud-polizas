@@ -1,234 +1,224 @@
 // src/context/AuthContext.jsx
-// Contexto de simulación de roles para demo.
-// En producción, reemplazar MOCK_USERS y useAuth con el proveedor real de autenticación.
+// =============================================================================
+// Usuario autenticado y sus roles (N-02).
+//
+// La fuente de verdad es el backend: GET /me devuelve el usuario que el
+// servidor reconoció (JWT de Keycloak o, en modo demo, el rol elegido).
+// El frontend solo oculta botones según el rol; la autorización real la
+// aplica el backend con require_roles(...) en cada endpoint.
+//
+// Modo demo (VITE_KEYCLOAK_ENABLED=false + backend AUTH_MODE=dev): un selector
+// permite cambiar de rol para mostrar el flujo de cada área. Con Keycloak el
+// selector no aparece y el rol sale del token institucional.
+// =============================================================================
 
-import React, { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { Check, LogOut } from 'lucide-react';
+import { authApi, KEYCLOAK_ENABLED, sesion } from '../services/api';
+import { cerrarSesion } from '../auth/KeycloakGuard';
 
-// ── Usuarios de demo ──────────────────────────────────────────────
-const MOCK_USERS = [
-  {
-    id: 1,
-    nombre: "Jeffer Ramírez",
-    iniciales: "JR",
-    email: "jeffer.ramirez@empresa.com",
-    rol: "PMO",
-    color: "#2563EB",          // azul
-    descripcion: "Gestión de Proyectos",
-  },
-  {
-    id: 2,
-    nombre: "Camila Torres",
-    iniciales: "CT",
-    email: "camila.torres@empresa.com",
-    rol: "JURIDICA",
-    color: "#7C3AED",          // violeta
-    descripcion: "Área Jurídica",
-  },
-  {
-    id: 3,
-    nombre: "Andrés Molina",
-    iniciales: "AM",
-    email: "andres.molina@empresa.com",
-    rol: "FINANCIERA",
-    color: "#059669",          // verde
-    descripcion: "Área Financiera",
-  },
-  {
-    id: 4,
-    nombre: "Admin Sistema",
-    iniciales: "AS",
-    email: "admin@empresa.com",
-    rol: "ADMIN",
-    color: "#DC2626",          // rojo
-    descripcion: "Administrador",
-  },
-];
+export const ROLES = {
+  PMO: { nombre: 'PMO', descripcion: 'Gestión de proyectos', color: '#2563EB' },
+  JURIDICA: { nombre: 'Jurídica', descripcion: 'Revisión y expedición', color: '#7C3AED' },
+  FINANCIERA: { nombre: 'Financiera', descripcion: 'Pagos, cartera y reintegros', color: '#059669' },
+  ADMIN: { nombre: 'Administración', descripcion: 'Acceso completo y configuración', color: '#DC2626' },
+  LECTOR: { nombre: 'Consulta', descripcion: 'Solo lectura', color: '#64748B' },
+};
 
-// ── Permisos por rol (espejo del backend PERMISOS_POR_ESTADO) ─────
-// El frontend los usa para mostrar/ocultar campos y botones.
+// ── Permisos por estado del flujo de solicitudes (espejo del backend) ─────────
 export const CAMPOS_EDITABLES_POR_ESTADO = {
   BORRADOR: {
-    PMO:        ["descripcion", "tipo_garantia", "enlace_nextcloud", "monto_asegurado"],
-    JURIDICA:   [],
+    PMO: ['descripcion', 'tipo_garantia', 'enlace_nextcloud', 'monto_asegurado'],
+    JURIDICA: [],
     FINANCIERA: [],
-    ADMIN:      ["*"],
+    ADMIN: ['*'],
   },
-  SOLICITUD_PMO: {
-    PMO:        ["observaciones_pmo"],
-    JURIDICA:   [],
-    FINANCIERA: [],
-    ADMIN:      ["*"],
-  },
+  SOLICITUD_PMO: { PMO: ['observaciones_pmo'], JURIDICA: [], FINANCIERA: [], ADMIN: ['*'] },
   JURIDICA_ANALISIS: {
-    PMO:        ["centro_de_costos"],
-    JURIDICA:   ["centro_de_costos", "aseguradora", "numero_poliza_borrador",
-                 "fecha_inicio_vigencia", "fecha_fin_vigencia", "condiciones_especiales"],
+    PMO: ['centro_de_costos'],
+    JURIDICA: ['centro_de_costos', 'aseguradora', 'numero_poliza_borrador',
+      'fecha_inicio_vigencia', 'fecha_fin_vigencia', 'condiciones_especiales'],
     FINANCIERA: [],
-    ADMIN:      ["*"],
+    ADMIN: ['*'],
   },
   EMITIDA: {
-    PMO:        [],
-    JURIDICA:   ["numero_poliza", "fecha_emision", "enlace_documento_poliza"],
-    FINANCIERA: ["valor_prima", "fecha_pago_programado"],
-    ADMIN:      ["*"],
+    PMO: [],
+    JURIDICA: ['numero_poliza', 'fecha_emision', 'enlace_documento_poliza'],
+    FINANCIERA: ['valor_prima', 'fecha_pago_programado'],
+    ADMIN: ['*'],
   },
   PAGADA: {
-    PMO:        [],
-    JURIDICA:   [],
-    FINANCIERA: ["valor_prima_pagada", "fecha_pago_real", "comprobante_pago", "valor_reintegro"],
-    ADMIN:      ["*"],
+    PMO: [],
+    JURIDICA: [],
+    FINANCIERA: ['valor_prima_pagada', 'fecha_pago_real', 'comprobante_pago', 'valor_reintegro'],
+    ADMIN: ['*'],
   },
-  REINTEGRADA: {
-    PMO:        [],
-    JURIDICA:   [],
-    FINANCIERA: ["observaciones_reintegro"],
-    ADMIN:      ["*"],
-  },
-  NO_REQUIERE_REINTEGRO: {
-    PMO:        [],
-    JURIDICA:   [],
-    FINANCIERA: ["observaciones_reintegro"],
-    ADMIN:      ["*"],
-  },
+  REINTEGRADA: { PMO: [], JURIDICA: [], FINANCIERA: ['observaciones_reintegro'], ADMIN: ['*'] },
+  NO_REQUIERE_REINTEGRO: { PMO: [], JURIDICA: [], FINANCIERA: ['observaciones_reintegro'], ADMIN: ['*'] },
 };
 
-// ── Helpers exportados ────────────────────────────────────────────
 export const puedeEditarCampo = (campo, estado, rol) => {
   const permisos = CAMPOS_EDITABLES_POR_ESTADO[estado]?.[rol] ?? [];
-  return permisos.includes("*") || permisos.includes(campo);
+  return permisos.includes('*') || permisos.includes(campo);
 };
 
-export const puedeEditarAlgo = (estado, rol) => {
-  const permisos = CAMPOS_EDITABLES_POR_ESTADO[estado]?.[rol] ?? [];
-  return permisos.length > 0;
-};
+export const puedeEditarAlgo = (estado, rol) =>
+  (CAMPOS_EDITABLES_POR_ESTADO[estado]?.[rol] ?? []).length > 0;
 
 export const LABEL_ESTADO = {
-  BORRADOR:               "Borrador",
-  SOLICITUD_PMO:          "Revisión PMO",
-  JURIDICA_ANALISIS:      "Análisis Jurídico",
-  EMITIDA:                "Emitida",
-  PAGADA:                 "Pagada",
-  REINTEGRADA:            "Reintegrada",
-  NO_REQUIERE_REINTEGRO:  "Sin Reintegro",
+  BORRADOR: 'Borrador',
+  SOLICITUD_PMO: 'Revisión PMO',
+  JURIDICA_ANALISIS: 'Análisis Jurídico',
+  EMITIDA: 'Emitida',
+  PAGADA: 'Pagada',
+  REINTEGRADA: 'Reintegrada',
+  NO_REQUIERE_REINTEGRO: 'Sin Reintegro',
 };
 
 export const COLOR_ESTADO = {
-  BORRADOR:               { bg: "#F1F5F9", text: "#475569", border: "#CBD5E1" },
-  SOLICITUD_PMO:          { bg: "#DBEAFE", text: "#1D4ED8", border: "#93C5FD" },
-  JURIDICA_ANALISIS:      { bg: "#EDE9FE", text: "#6D28D9", border: "#C4B5FD" },
-  EMITIDA:                { bg: "#D1FAE5", text: "#065F46", border: "#6EE7B7" },
-  PAGADA:                 { bg: "#FEF3C7", text: "#92400E", border: "#FCD34D" },
-  REINTEGRADA:            { bg: "#ECFDF5", text: "#047857", border: "#A7F3D0" },
-  NO_REQUIERE_REINTEGRO:  { bg: "#F0FDF4", text: "#166534", border: "#86EFAC" },
+  BORRADOR: { bg: '#F1F5F9', text: '#475569', border: '#CBD5E1' },
+  SOLICITUD_PMO: { bg: '#DBEAFE', text: '#1D4ED8', border: '#93C5FD' },
+  JURIDICA_ANALISIS: { bg: '#EDE9FE', text: '#6D28D9', border: '#C4B5FD' },
+  EMITIDA: { bg: '#D1FAE5', text: '#065F46', border: '#6EE7B7' },
+  PAGADA: { bg: '#FEF3C7', text: '#92400E', border: '#FCD34D' },
+  REINTEGRADA: { bg: '#ECFDF5', text: '#047857', border: '#A7F3D0' },
+  NO_REQUIERE_REINTEGRO: { bg: '#F0FDF4', text: '#166534', border: '#86EFAC' },
 };
 
-// ── Contexto ──────────────────────────────────────────────────────
+function iniciales(nombre = '') {
+  return nombre
+    .replace(/\(.*?\)/g, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('') || 'U';
+}
+
+function armarUsuario(datos) {
+  const info = ROLES[datos.rol] ?? ROLES.LECTOR;
+  return {
+    ...datos,
+    iniciales: iniciales(datos.nombre),
+    color: info.color,
+    descripcion: info.descripcion,
+  };
+}
+
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [usuario, setUsuario] = useState(MOCK_USERS[0]); // Jeffer (PMO) por defecto
+  const [usuario, setUsuario] = useState(null);
+  const [funciones, setFunciones] = useState({});
+  const [error, setError] = useState(null);
   const [selectorVisible, setSelectorVisible] = useState(false);
+  const [version, setVersion] = useState(0);
 
-  const cambiarUsuario = useCallback((nuevoUsuario) => {
-    setUsuario(nuevoUsuario);
-    setSelectorVisible(false);
+  const cargar = useCallback(async () => {
+    try {
+      const { data } = await authApi.yo();
+      setUsuario(armarUsuario(data));
+      setFunciones(data.funciones ?? {});
+      setError(null);
+    } catch (e) {
+      setError(e.mensajeUsuario ?? 'No se pudo validar la sesión.');
+    }
   }, []);
 
-  const puedeEditar = useCallback(
-    (campo, estado) => puedeEditarCampo(campo, estado, usuario.rol),
-    [usuario.rol]
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const cambiarRol = useCallback(async (rol) => {
+    sesion.guardarRolDev(rol);
+    setSelectorVisible(false);
+    await cargar();
+    setVersion((v) => v + 1); // vuelve a montar las páginas con los permisos nuevos
+  }, [cargar]);
+
+  const tieneRol = useCallback(
+    (...roles) => !!usuario && (usuario.roles?.includes('ADMIN') || roles.some((r) => usuario.roles?.includes(r))),
+    [usuario],
   );
+
+  if (error && !usuario) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-gray-50 p-6 text-center">
+        <p className="text-sm font-semibold text-red-700">{error}</p>
+        <p className="text-xs text-gray-500 max-w-sm">
+          Verifique que el backend esté encendido y que su sesión institucional siga activa.
+        </p>
+        <button className="btn-primary" onClick={cargar}>Reintentar</button>
+      </div>
+    );
+  }
+
+  if (!usuario) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="w-10 h-10 border-4 border-ud-naranja border-t-transparent rounded-full motion-safe:animate-spin" />
+      </div>
+    );
+  }
+
+  const modoDemo = !KEYCLOAK_ENABLED && usuario.origen === 'dev';
 
   return (
     <AuthContext.Provider
       value={{
         usuario,
-        usuarios: MOCK_USERS,
-        cambiarUsuario,
+        funciones,
+        modoDemo,
+        cambiarRol,
         selectorVisible,
         setSelectorVisible,
-        puedeEditar,
+        tieneRol,
+        esAdmin: usuario.rol === 'ADMIN',
+        puedeEditar: (campo, estado) => puedeEditarCampo(campo, estado, usuario.rol),
         puedeEditarAlgo: (estado) => puedeEditarAlgo(estado, usuario.rol),
-        esAdmin: usuario.rol === "ADMIN",
       }}
     >
-      {children}
+      <div key={version} className="contents">{children}</div>
 
-      {/* Selector de rol flotante — solo para demo */}
-      {selectorVisible && (
+      {selectorVisible && modoDemo && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            backdropFilter: "blur(4px)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm"
           onClick={() => setSelectorVisible(false)}
         >
-          <div
-            style={{
-              background: "#fff",
-              borderRadius: "16px",
-              padding: "32px",
-              width: "400px",
-              boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ marginBottom: "8px", fontSize: "11px", fontWeight: 600,
-                          letterSpacing: "0.1em", color: "#94A3B8", textTransform: "uppercase" }}>
-              Demo — Simular rol
-            </div>
-            <h2 style={{ margin: "0 0 24px", fontSize: "22px", fontWeight: 700, color: "#0F172A" }}>
-              ¿Quién eres hoy?
-            </h2>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              {MOCK_USERS.map((u) => (
-                <button
-                  key={u.id}
-                  onClick={() => cambiarUsuario(u)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "14px",
-                    padding: "14px 16px",
-                    border: usuario.id === u.id
-                      ? `2px solid ${u.color}`
-                      : "2px solid #E2E8F0",
-                    borderRadius: "12px",
-                    background: usuario.id === u.id ? `${u.color}10` : "#fff",
-                    cursor: "pointer",
-                    textAlign: "left",
-                    transition: "all 0.15s",
-                  }}
-                >
-                  <div style={{
-                    width: "40px", height: "40px", borderRadius: "50%",
-                    background: u.color, color: "#fff",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: "13px", fontWeight: 700, flexShrink: 0,
-                  }}>
-                    {u.iniciales}
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 600, color: "#0F172A", fontSize: "15px" }}>
-                      {u.nombre}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#64748B" }}>
-                      {u.descripcion} · {u.rol}
-                    </div>
-                  </div>
-                  {usuario.id === u.id && (
-                    <div style={{ marginLeft: "auto", color: u.color, fontSize: "18px" }}>✓</div>
-                  )}
-                </button>
-              ))}
+          <div className="bg-white rounded-2xl p-8 w-[420px] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">Ver el sistema como…</h2>
+            <p className="text-xs text-gray-500 mb-5">
+              El servidor aplica los permisos del rol elegido. Con el inicio de sesión
+              institucional (Keycloak) el rol sale del token y este selector desaparece.
+            </p>
+            <div className="flex flex-col gap-2">
+              {['PMO', 'JURIDICA', 'FINANCIERA', 'ADMIN'].map((rol) => {
+                const info = ROLES[rol];
+                const activo = usuario.rol === rol;
+                return (
+                  <button
+                    key={rol}
+                    onClick={() => cambiarRol(rol)}
+                    className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-colors"
+                    style={{
+                      borderColor: activo ? info.color : 'var(--color-linea)',
+                      background: activo ? `${info.color}10` : 'var(--color-papel)',
+                    }}
+                  >
+                    <span
+                      className="w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center"
+                      style={{ background: info.color }}
+                    >
+                      {rol.slice(0, 2)}
+                    </span>
+                    <span>
+                      <span className="block font-semibold text-gray-900 text-sm">{info.nombre}</span>
+                      <span className="block text-xs text-gray-500">{info.descripcion}</span>
+                    </span>
+                    {activo && <Check size={18} className="ml-auto" style={{ color: info.color }} aria-label="Rol actual" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -237,51 +227,46 @@ export function AuthProvider({ children }) {
   );
 }
 
-// ── Hook ──────────────────────────────────────────────────────────
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth debe usarse dentro de <AuthProvider>");
+  if (!ctx) throw new Error('useAuth debe usarse dentro de <AuthProvider>');
   return ctx;
 }
 
-// ── Componente: Badge de usuario actual (para navbar) ─────────────
+/** Insignia del usuario en la barra superior. */
 export function UserRolBadge() {
-  const { usuario, setSelectorVisible } = useAuth();
+  const { usuario, modoDemo, setSelectorVisible } = useAuth();
+  const info = ROLES[usuario.rol] ?? ROLES.LECTOR;
 
   return (
-    <button
-      onClick={() => setSelectorVisible(true)}
-      title="Cambiar rol (demo)"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "6px 12px 6px 6px",
-        background: "#F8FAFC",
-        border: "1.5px solid #E2E8F0",
-        borderRadius: "99px",
-        cursor: "pointer",
-        transition: "border-color 0.15s",
-      }}
-    >
-      <div style={{
-        width: "30px", height: "30px", borderRadius: "50%",
-        background: usuario.color, color: "#fff",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        fontSize: "11px", fontWeight: 700,
-      }}>
-        {usuario.iniciales}
-      </div>
-      <div style={{ textAlign: "left", lineHeight: 1.3 }}>
-        <div style={{ fontSize: "13px", fontWeight: 600, color: "#0F172A" }}>
-          {usuario.nombre.split(" ")[0]}
-        </div>
-        <div style={{ fontSize: "11px", color: "#64748B" }}>{usuario.rol}</div>
-      </div>
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: "#94A3B8" }}>
-        <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5"
-              strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={() => modoDemo && setSelectorVisible(true)}
+        title={modoDemo ? 'Cambiar rol (demo)' : usuario.email}
+        className={`flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full border border-gray-200 bg-gray-50 ${
+          modoDemo ? 'hover:border-gray-300 cursor-pointer' : 'cursor-default'
+        }`}
+      >
+        <span
+          className="w-7 h-7 rounded-full text-white text-[11px] font-bold flex items-center justify-center"
+          style={{ background: usuario.color }}
+        >
+          {usuario.iniciales}
+        </span>
+        <span className="hidden sm:block text-left leading-tight">
+          <span className="block text-[13px] font-semibold text-gray-900">
+            {modoDemo ? info.nombre : usuario.nombre.split(' ')[0]}
+          </span>
+          <span className="block text-[11px] text-gray-500">
+            {modoDemo ? 'Cambiar rol' : info.nombre}
+          </span>
+        </span>
+      </button>
+      {KEYCLOAK_ENABLED && (
+        <button onClick={cerrarSesion} title="Cerrar sesión" className="p-2 text-gray-500 hover:text-red-600">
+          <LogOut size={16} />
+        </button>
+      )}
+    </div>
   );
 }

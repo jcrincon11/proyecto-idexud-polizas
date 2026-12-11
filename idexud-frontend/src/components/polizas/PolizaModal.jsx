@@ -5,10 +5,11 @@
  * Cabecera naranja UD. Usa React Hook Form con errores 422 mapeados campo a campo.
  * Estados: idle → submitting → success | error
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import LecturaIA from './LecturaIA';
 import {
   X, FileText, AlertCircle, CheckCircle2,
   Loader2, ChevronDown, RefreshCw,
@@ -39,7 +40,7 @@ function Campo({ label, error, required, children, hint }) {
       </label>
       {children}
       {hint && !error && (
-        <p className="font-texto text-[10px] text-ud-gris-claro">{hint}</p>
+        <p className="font-texto text-[11px] text-ud-gris-claro">{hint}</p>
       )}
       {error && (
         <p className="font-texto text-[11px] text-estado-vencida flex items-center gap-1">
@@ -72,7 +73,7 @@ function BannerExito({ numero, onNueva, onCerrar, esEdicion }) {
       <p className="font-texto text-sm text-ud-gris-claro mb-1">
         La póliza
       </p>
-      <p className="font-titular font-semibold text-ud-naranja text-lg mb-1">
+      <p className="font-titular font-semibold text-ud-naranja-fuerte text-lg mb-1">
         {numero}
       </p>
       <p className="font-texto text-sm text-ud-gris-claro mb-6">
@@ -85,7 +86,7 @@ function BannerExito({ numero, onNueva, onCerrar, esEdicion }) {
       {!esEdicion && (
         <div className="w-full max-w-xs mb-5 px-3.5 py-3 rounded-lg text-left
                         bg-ud-naranja-50 border border-ud-naranja/25">
-          <p className="font-texto text-[11px] font-semibold text-ud-naranja mb-1">
+          <p className="font-texto text-[11px] font-semibold text-ud-naranja-fuerte mb-1">
             Siguiente paso recomendado
           </p>
           <p className="font-texto text-xs text-ud-gris leading-relaxed mb-2.5">
@@ -94,7 +95,7 @@ function BannerExito({ numero, onNueva, onCerrar, esEdicion }) {
           </p>
           <button onClick={irACartera}
             className="w-full btn-primary justify-center text-xs py-2">
-            Ir a Cartera →
+            Ir a Cartera
           </button>
         </div>
       )}
@@ -135,6 +136,7 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
     setError,
     watch,
     trigger,
+    setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     mode: 'onBlur',
@@ -157,12 +159,39 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
     },
   });
 
+  // N-07: copia al formulario lo que la IA leyó del PDF (el usuario revisa y guarda)
+  const aplicarLecturaIA = (r) => {
+    const opciones = { shouldDirty: true, shouldValidate: true };
+    const c = r.campos ?? {};
+    const texto = (k) => (c[k]?.valor ?? '').trim();
+    ['numero_poliza', 'numero_contrato', 'vigencia_desde', 'vigencia_hasta'].forEach((k) => {
+      if (texto(k)) setValue(k, texto(k), opciones);
+    });
+    ['valor_asegurado', 'valor_prima', 'valor_contrato'].forEach((k) => {
+      const v = texto(k).replace(/[^0-9]/g, '');
+      if (v) setValue(k, v, opciones);
+    });
+    if (texto('tipo')) setValue('tipo', texto('tipo'), opciones);
+    if (r.sugerencias?.aseguradora_id) setValue('aseguradora_id', String(r.sugerencias.aseguradora_id), opciones);
+    if (r.sugerencias?.contratista_id) setValue('contratista_id', String(r.sugerencias.contratista_id), opciones);
+    const amparos = (r.amparos ?? []).map((a) => `- ${a.nombre}: ${a.valor_asegurado} (${a.vigencia_desde} a ${a.vigencia_hasta})`);
+    const notas = [
+      'Datos leídos del PDF con IA y revisados por el usuario.',
+      texto('objeto') && `Objeto: ${texto('objeto')}`,
+      amparos.length && `Amparos:\n${amparos.join('\n')}`,
+      r.observaciones && `Observaciones IA: ${r.observaciones}`,
+    ].filter(Boolean).join('\n');
+    setValue('notas_internas', notas, opciones);
+  };
+
   const vigenciaDesde = watch('vigencia_desde');
   const vigenciaHasta = watch('vigencia_hasta');
 
   // Re-validar vigencia_hasta cuando cambia vigencia_desde (solo si ya tiene valor)
   useEffect(() => {
     if (vigenciaDesde && vigenciaHasta) trigger('vigencia_hasta');
+    // Solo al cambiar la fecha de inicio: si dependiera de vigenciaHasta, validaría en cada tecla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vigenciaDesde]);
 
   // Cerrar con Escape
@@ -171,6 +200,8 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
     const h = (e) => { if (e.key === 'Escape') handleCerrar(); };
     document.addEventListener('keydown', h);
     return () => document.removeEventListener('keydown', h);
+    // handleCerrar se recrea en cada render; basta con registrar el listener al abrir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto]);
 
   // Reset al abrir + pre-rellenar si es modo edición
@@ -208,6 +239,8 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
         .then(({ data }) => setHayDatos((data.total_polizas ?? 0) > 0))
         .catch(() => setHayDatos(false));
     }
+    // Se reinicia solo al abrir el modal; con más dependencias borraría lo que el usuario escribe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto]);
 
   const handleCerrar = () => {
@@ -323,21 +356,18 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
         onClick={(e) => e.stopPropagation()}>
 
         {/* ── Cabecera naranja UD ──────────────────────────────────────── */}
-        <div className="bg-gradient-to-br from-[#CC6628] to-[#a0511f] px-6 pt-5 pb-5 flex-shrink-0">
+        <div className="bg-ud-naranja-fuerte px-6 pt-5 pb-5 flex-shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
                 <FileText size={18} className="text-white" />
               </div>
               <div className="min-w-0">
-                <p className="text-white/70 text-[10px] font-semibold uppercase tracking-widest">
-                  Jurídica — Registro de Garantía
-                </p>
                 <h2 id="modal-titulo" className="text-white font-bold text-base leading-snug mt-0.5">
-                  {polizaEnEdicion ? 'Editar Póliza' : 'Nueva Póliza'}
+                  {polizaEnEdicion ? 'Editar póliza' : 'Registrar póliza'}
                 </h2>
                 {polizaEnEdicion && (
-                  <p className="text-white/60 text-[10px] mt-0.5 font-mono truncate">
+                  <p className="text-white/60 text-[11px] mt-0.5 font-mono truncate">
                     {polizaEnEdicion.numero_poliza}
                   </p>
                 )}
@@ -369,12 +399,12 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
                     onClick={handleSeed}
                     disabled={seedLoading}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                               bg-ud-naranja text-white font-texto font-medium text-xs
-                               hover:bg-ud-naranja-dark disabled:opacity-60 transition-all
+                               bg-ud-naranja-fuerte text-white font-texto font-medium text-xs
+                               hover:bg-ud-naranja-dark disabled:opacity-60 transition
                                flex-shrink-0 whitespace-nowrap"
                   >
                     {seedLoading
-                      ? <Loader2 size={12} className="animate-spin" />
+                      ? <Loader2 size={12} className="motion-safe:animate-spin" />
                       : <RefreshCw size={12} />}
                     Sembrar demo
                   </button>
@@ -382,7 +412,7 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
                 {seedMsg && (
                   <p className={`font-texto text-[11px] mt-1.5 px-1
                                  ${seedMsg.tipo === 'ok' ? 'text-estado-activa' : 'text-estado-vencida'}`}>
-                    {seedMsg.tipo === 'ok' ? '✓ ' : '✗ '}{seedMsg.texto}
+                    {seedMsg.texto}
                   </p>
                 )}
               </div>
@@ -406,6 +436,7 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
               className="flex-1 overflow-y-auto px-6 py-5 space-y-5 bg-white"
               noValidate
             >
+              {!polizaEnEdicion && <LecturaIA onAplicar={aplicarLecturaIA} />}
 
               {/* Número de póliza */}
               <Campo label="Número de Póliza" required error={errors.numero_poliza?.message}>
@@ -413,9 +444,11 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
                   {...register('numero_poliza', {
                     required: 'El número de póliza es obligatorio.',
                     minLength: { value: 3, message: 'Mínimo 3 caracteres.' },
+                    // Igual que el servidor: «21-44-101999888» (Seguros del Estado) es
+                    // válido; solo se rechaza un número hecho únicamente de dígitos.
                     validate: (v) =>
-                      /[a-zA-ZáéíóúÁÉÍÓÚñÑ]/.test(v.trim())
-                        || 'Debe contener al menos una letra (no solo números).',
+                      !/^\d+$/.test(v.trim())
+                        || 'No puede ser solo dígitos: incluya guiones o letras como en la póliza.',
                   })}
                   placeholder="Ej: CU-2024-001234"
                   className={`ud-input ${errors.numero_poliza ? 'border-estado-vencida ring-1 ring-estado-vencida/30' : ''}`}
@@ -548,7 +581,7 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
                     disabled={asegLoad}
                   >
                     <option value="">
-                      {asegLoad ? 'Cargando…' : aseguradoras.length === 0 ? 'Sin aseguradoras — use Sembrar demo' : 'Seleccione…'}
+                      {asegLoad ? 'Cargando…' : aseguradoras.length === 0 ? 'Sin aseguradoras: use Sembrar demo' : 'Seleccione…'}
                     </option>
                     {aseguradoras.map((a) => (
                       <option key={a.id} value={a.id}>{a.nombre}</option>
@@ -568,11 +601,11 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
                     disabled={contLoad}
                   >
                     <option value="">
-                      {contLoad ? 'Cargando…' : contratistas.length === 0 ? 'Sin contratistas — use Sembrar demo' : 'Seleccione…'}
+                      {contLoad ? 'Cargando…' : contratistas.length === 0 ? 'Sin contratistas: use Sembrar demo' : 'Seleccione…'}
                     </option>
                     {contratistas.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.nombre_razon_social} — {c.numero_identificacion}
+                        {c.nombre_razon_social} ({c.numero_identificacion})
                       </option>
                     ))}
                   </select>
@@ -589,11 +622,11 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
                     disabled={corrLoad}
                   >
                     <option value="">
-                      {corrLoad ? 'Cargando…' : '— Sin corredor asignado —'}
+                      {corrLoad ? 'Cargando…' : 'Sin corredor asignado'}
                     </option>
                     {corredores.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.empresa} — {c.nombre_corredor}
+                        {c.empresa}, {c.nombre_corredor}
                       </option>
                     ))}
                   </select>
@@ -605,11 +638,11 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
               <label className="flex items-center gap-3 cursor-pointer group">
                 <input type="checkbox"
                   {...register('requiere_acta_inicio')}
-                  className="w-4 h-4 rounded border-gray-300 text-ud-naranja
+                  className="w-4 h-4 rounded border-gray-300 text-ud-naranja-fuerte
                              focus:ring-ud-naranja/30 cursor-pointer"
                 />
                 <span className="font-texto text-sm text-ud-gris
-                                 group-hover:text-ud-naranja transition-colors">
+                                 group-hover:text-ud-naranja-dark transition-colors">
                   La cobertura inicia desde el Acta de Inicio del contrato
                 </span>
               </label>
@@ -626,7 +659,7 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
             {/* ── Footer ──────────────────────────────────────────────────── */}
             <div className="flex items-center justify-between gap-3 px-6 py-4
                             border-t border-gray-100 flex-shrink-0 bg-ud-gris-50 z-10">
-              <p className="font-texto text-[10px] text-ud-gris-claro">
+              <p className="font-texto text-[11px] text-ud-gris-claro">
                 <span className="text-estado-vencida">*</span> campos obligatorios
               </p>
               <div className="flex items-center gap-3">
@@ -637,7 +670,7 @@ export default function PolizaModal({ abierto, onCerrar, onSuccess, polizaEditar
                   disabled={isSubmitting || Object.keys(errors).length > 0}
                   className="btn-primary min-w-[140px] justify-center">
                   {isSubmitting ? (
-                    <><Loader2 size={14} className="animate-spin" /> Guardando…</>
+                    <><Loader2 size={14} className="motion-safe:animate-spin" /> Guardando…</>
                   ) : polizaEnEdicion ? (
                     <><FileText size={14} /> Guardar Cambios</>
                   ) : (

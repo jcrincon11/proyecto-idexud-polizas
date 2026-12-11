@@ -11,7 +11,7 @@ from datetime import datetime
 from enum import Enum as PyEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -34,10 +34,34 @@ class EstadoAlerta(str, PyEnum):
     IGNORADA = "IGNORADA"     # Usuario descartó la alerta
 
 
+class TipoAlerta(str, PyEnum):
+    VENCIMIENTO = "VENCIMIENTO"   # La póliza está por vencer
+    VENCIDA = "VENCIDA"           # La póliza pasó a VENCIDA
+    CARTERA = "CARTERA"           # Reintegro pendiente hace demasiado tiempo
+    COBERTURA = "COBERTURA"       # El contrato quedó sin la cobertura exigida
+    DOCUMENTO = "DOCUMENTO"       # Un corredor cargó un documento (dias_restantes = id del enlace)
+
+
 class AlertaVencimiento(Base):
     __tablename__ = "alertas_vencimiento"
+    __table_args__ = (
+        # Evita duplicar la misma alerta (mismo umbral, canal y destinatario)
+        UniqueConstraint(
+            "poliza_id", "tipo", "dias_restantes", "canal", "destinatario",
+            name="uq_alerta_unica",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
+
+    tipo: Mapped[TipoAlerta] = mapped_column(
+        Enum(TipoAlerta, name="tipo_alerta_enum"),
+        nullable=False,
+        default=TipoAlerta.VENCIMIENTO,
+        server_default=TipoAlerta.VENCIMIENTO.value,
+        index=True,
+    )
+    asunto: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
     poliza_id: Mapped[int] = mapped_column(
         ForeignKey("polizas.id", ondelete="CASCADE"),

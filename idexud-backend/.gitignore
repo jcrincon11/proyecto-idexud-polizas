@@ -46,3 +46,9 @@ Thumbs.db
 
 # Carpeta frontend que cayó dentro del backend por error
 idexud-frontend/
+
+# Copias de seguridad de la base
+backups/
+
+# Archivos subidos (pólizas reales) y correos generados en desarrollo
+uploads/

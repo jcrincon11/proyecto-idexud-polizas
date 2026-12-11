@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, get_db
+from app.api.deps import CurrentUser, get_db, require_roles
 from app.models.checklist import ChecklistExpedicion
 from app.models.poliza import Poliza
 from app.schemas.checklist import ChecklistResponse, PolizaChecklistUpdate
@@ -40,9 +40,7 @@ CAMPOS_CON_FECHA = {
     "paso10_archivada":            "paso10_fecha",
 }
 
-# Campos que tienen un campo _responsable paralelo — se puebla con el email del usuario autenticado
-# TODO: Integrar con servicio de Auth — cuando el JWT esté activo, current_user["email"]
-#       contendrá el email real del usuario que marcó el paso.
+# Campos que tienen un campo _responsable paralelo: se llena con el email del usuario autenticado
 CAMPOS_CON_RESPONSABLE = {
     "paso1_solicitud_recibida":  "paso1_responsable",
     "paso2_docs_verificados":    "paso2_responsable",
@@ -91,6 +89,7 @@ async def obtener_checklist(poliza_id: int, db: DbSession) -> ChecklistResponse:
     "/polizas/{poliza_id}/checklist",
     response_model=ChecklistResponse,
     summary="Actualizar pasos del checklist",
+    dependencies=[require_roles("JURIDICA", "PMO")],
     description=(
         "Actualiza uno o varios pasos del checklist de expedición. "
         "Cuando un paso pasa de False → True, se registra automáticamente "
@@ -101,7 +100,7 @@ async def actualizar_checklist(
     poliza_id: int,
     payload:   PolizaChecklistUpdate,
     db:        DbSession,
-    current_user: CurrentUser,  # TODO: Integrar con servicio de Auth
+    current_user: CurrentUser,
 ) -> ChecklistResponse:
     checklist = await _get_checklist_o_404(poliza_id, db)
     ahora     = datetime.now(tz=timezone.utc)
@@ -126,7 +125,6 @@ async def actualizar_checklist(
             if campo in CAMPOS_CON_FECHA:
                 setattr(checklist, CAMPOS_CON_FECHA[campo], ahora)
             if campo in CAMPOS_CON_RESPONSABLE:
-                # TODO: Integrar con servicio de Auth — email real vendrá del JWT
                 setattr(checklist, CAMPOS_CON_RESPONSABLE[campo], current_user["email"])
 
         # Si se desmarca (True→False), limpiar fecha y responsable
