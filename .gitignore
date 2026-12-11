@@ -13,3 +13,6 @@ __pycache__/
 
 # Listas con datos reales de proyectos (el repositorio es publico)
 entregables/reporte_E26_*.csv
+
+# Capturas de la auditoria Hallmark (tienen datos reales)
+.hallmark/
