@@ -629,8 +629,10 @@
               muestra el mensaje del servidor en el formulario; se quitaron
               el alert() y los console.error de depuración.
    Resultado: 6 pruebas nuevas en tests/test_aseguradoras.py: fallaron las 6
-              antes del arreglo (405, 500, 500...) y pasan después. Suite
-              completa: 117 pruebas en verde.
+              antes del arreglo (405, 500, 500...) y pasan después.
+              Mismo problema en contratistas: un número de identificación
+              repetido daba 500; ahora 409 (prueba nueva, falló antes).
+              Suite completa: 118 pruebas en verde.
 
 -------------------------------------------------------------------------------
  E-27  DETALLES DE PRESENTACIÓN
@@ -1497,9 +1499,14 @@
        ya existían). Arreglarlas exige subir Vite de versión mayor: no se
        hizo antes de la sustentación.
 
-  3. Verificación: 117 pruebas en verde (110 + 6 de E-32 + 1 de E-26), ruff
+  3. Verificación: 118 pruebas en verde (110 + 7 de E-32 + 1 de E-26), ruff
      sin errores. Contenedores api y web reconstruidos con los cambios.
      Sincronización SIEXUD real y E-26 comprobado (ver E-26).
+
+     Primera corrida del CI en GitHub (pull request #1): el frontend pasó y
+     el backend falló en una prueba vieja de test_api.py: armaba el NIT de
+     prueba con id(cliente), que Python reutiliza, y a veces chocaba con
+     otro. En el PC pasó por suerte. Ahora usa uuid.
 
   4. Lectura con IA de una póliza real escaneada: NO SE PUDO. En el PC no
      hay ninguna: los 24 PDF de idexud-backend/uploads son el mismo archivo
@@ -1530,7 +1537,8 @@
      ------------------------------------------------------------------
 
   Lo que sigue
-    - Abrir el pull request de feat/esteroides hacia main y fusionarlo.
+    - Revisar y fusionar el pull request #1 (feat/esteroides → main):
+      https://github.com/jcrincon11/proyecto-idexud-polizas/pull/1
     - Probar "Subir PDF" con una póliza real escaneada.
     - Enviar el reporte de E-26.
     - Ensayar la demostración con el guion (entregables/Guion_...).
