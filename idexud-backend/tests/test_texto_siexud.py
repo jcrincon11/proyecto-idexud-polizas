@@ -27,3 +27,12 @@ def test_mapear_proyecto_repara_campos_de_texto():
                           "entidad_contratante": "SecretarÃ\xada", "supervisor": "MarÃ\xada"})
     assert (p["nombre"], p["objeto"], p["entidad_contratante"], p["supervisor"]) == \
         ("Gestión", "Adecuación", "Secretaría", "María")
+
+
+def test_repara_codificacion_triple():
+    # Encontrado al sincronizar el 2026-12-10: 2 proyectos venían codificados
+    # dos veces de más y una sola pasada dejaba "DIRECCIÃ“N" / "JOSÃ©".
+    triple = "DIRECCIÓN DE JOSÉ".encode("utf-8").decode("cp1252").encode("utf-8").decode("cp1252")
+    assert reparar_texto(triple) == "DIRECCIÓN DE JOSÉ"
+    perdido = "LINGï¿½ï¿½STICAS".encode("utf-8").decode("cp1252", errors="replace")
+    assert "ï¿½" not in reparar_texto(perdido)

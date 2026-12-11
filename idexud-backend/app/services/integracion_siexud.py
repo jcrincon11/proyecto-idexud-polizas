@@ -71,7 +71,14 @@ def reparar_texto(valor: str | None) -> str | None:
         except UnicodeDecodeError:
             return m.group()
 
-    return _SECUENCIA.sub(arreglar, valor)
+    # Algunos textos vienen codificados dos veces de más ("DIRECCIÃƒâ€œN"):
+    # se repite hasta que no cambie (máximo 3 capas).
+    for _ in range(3):
+        nuevo = _SECUENCIA.sub(arreglar, valor)
+        if nuevo == valor:
+            break
+        valor = nuevo
+    return valor
 
 
 def _mapear_proyecto(raw: dict) -> dict:
