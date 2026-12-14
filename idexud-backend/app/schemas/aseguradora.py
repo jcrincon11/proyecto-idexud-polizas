@@ -18,6 +18,7 @@ class AseguradoraResponse(SchemaBase):
     id:                int
     nombre:            str
     nit:               str
+    contacto_nombre:   str | None = None
     contacto_email:    str | None = None
     contacto_telefono: str | None = None
     activa:            bool

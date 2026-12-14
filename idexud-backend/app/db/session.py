@@ -54,7 +54,7 @@ def _build_engine() -> AsyncEngine:
         "url": settings.DATABASE_URL,
         "pool_pre_ping": True,          # Detecta conexiones caídas automáticamente
         "pool_recycle": 1800,           # 30 min: rota conexiones antes que Postgres las corte
-        "echo": settings.is_development,  # SQL logging solo en dev
+        "echo": False,  # el SQL se controla con LOG_LEVEL=DEBUG (app/core/logging.py)
         "echo_pool": False,
     }
 

@@ -45,3 +45,12 @@ __all__ = [
     "Anexo",
     "TipoAnexo",
 ]
+
+# ── Módulos agregados en la versión 2.0 ──────────────────────────────────────
+from app.models.alerta import TipoAlerta                  # noqa: F401,E402
+from app.models.documento import Documento, TipoDocumento  # noqa: F401,E402
+from app.models.auditoria import Auditoria                # noqa: F401,E402
+from app.models.configuracion import ConfiguracionSistema  # noqa: F401,E402
+from app.models.secop import ContratoSecop                # noqa: F401,E402
+from app.models.cobertura import RequisitoCobertura       # noqa: F401,E402
+from app.models.portal import EnlaceCorredor              # noqa: F401,E402

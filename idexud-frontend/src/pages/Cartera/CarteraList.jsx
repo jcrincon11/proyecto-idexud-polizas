@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
 import { useCartera, useCarteraResumen } from "../../hooks/useCartera";
 import CarteraResumenCard, { CarteraResumenSkeleton } from "../../components/cartera/CarteraResumenCard";
 import DashboardHeader from "../../components/layout/DashboardHeader";
@@ -60,7 +59,7 @@ function BadgeEstadoCartera({ estado }) {
 
 function SkeletonFila() {
   return (
-    <tr className="animate-pulse">
+    <tr className="motion-safe:animate-pulse">
       {[40, 120, 140, 120, 80, 90, 80, 48, 64].map((w, i) => (
         <td key={i} className="px-4 py-3.5">
           <div className="h-3 bg-gray-100 rounded-full" style={{ width: w }} />
@@ -76,7 +75,7 @@ function BannerError({ mensaje, onReintentar }) {
   return (
     <div className="flex items-center justify-between gap-4 bg-red-50 border border-red-200 rounded-xl px-5 py-3.5 mb-4 text-sm">
       <div className="flex items-center gap-3">
-        <svg className="w-4 h-4 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="w-4 h-4 text-red-700 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
             d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
         </svg>
@@ -113,22 +112,19 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
 
         {/* Header */}
-        <div className="bg-[#1A1A1A] px-6 py-4 flex items-center justify-between">
+        <div className="bg-ud-gris-900 px-6 py-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-[#A6A6A6] font-medium uppercase tracking-widest">
-              Módulo de Cartera
-            </p>
-            <h2 className="text-white font-semibold text-base mt-0.5">
-              Registrar / Actualizar Pago
+            <h2 className="text-white font-semibold text-base">
+              Registrar o actualizar pago
             </h2>
           </div>
           <button
             onClick={onClose}
             disabled={guardando}
-            className="text-[#A6A6A6] hover:text-white transition-colors p-1 disabled:opacity-40"
+            className="text-gray-300 hover:text-white transition-colors p-1 disabled:opacity-40"
             aria-label="Cerrar modal"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -137,8 +133,8 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
 
         {/* Info póliza */}
         <div className="bg-gray-50 px-6 py-3 border-b border-gray-100 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[#CC6628]/10 flex items-center justify-center">
-            <svg className="w-4 h-4 text-[#CC6628]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-8 h-8 rounded-lg bg-ud-naranja/10 flex items-center justify-center">
+            <svg aria-hidden="true" className="w-4 h-4 text-ud-naranja-fuerte" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
@@ -154,7 +150,7 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
         {/* Formulario */}
         <div className="px-6 py-5 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">
               Estado de Cartera
             </label>
             <select
@@ -162,8 +158,8 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
               value={form.estado_cartera}
               onChange={handleChange}
               disabled={guardando}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800
-                         focus:outline-none focus:ring-2 focus:ring-[#CC6628]/30 focus:border-[#CC6628]
+              className="w-full border border-ud-borde-campo rounded-lg px-3 py-2 text-sm text-gray-800
+                         focus:outline-none focus:ring-2 focus:ring-ud-naranja/30 focus:border-ud-naranja
                          bg-white disabled:opacity-60"
             >
               <option value="PENDIENTE_REINTEGRO">Pendiente de Reintegro</option>
@@ -173,7 +169,7 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">
               Número de Orden de Pago
             </label>
             <input
@@ -183,14 +179,14 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
               onChange={handleChange}
               disabled={guardando}
               placeholder="Ej: OP-2024-0531"
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800
-                         placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#CC6628]/30
-                         focus:border-[#CC6628] disabled:opacity-60"
+              className="w-full border border-ud-borde-campo rounded-lg px-3 py-2 text-sm text-gray-800
+                         placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ud-naranja/30
+                         focus:border-ud-naranja disabled:opacity-60"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">
               Fecha de la Orden de Pago
             </label>
             <input
@@ -199,14 +195,14 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
               value={form.orden_pago_fecha}
               onChange={handleChange}
               disabled={guardando}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800
-                         focus:outline-none focus:ring-2 focus:ring-[#CC6628]/30 focus:border-[#CC6628]
+              className="w-full border border-ud-borde-campo rounded-lg px-3 py-2 text-sm text-gray-800
+                         focus:outline-none focus:ring-2 focus:ring-ud-naranja/30 focus:border-ud-naranja
                          disabled:opacity-60"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">
               Enlace Soporte de Pago (Nextcloud)
             </label>
             <input
@@ -216,9 +212,9 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
               onChange={handleChange}
               disabled={guardando}
               placeholder="https://nextcloud.udistrital.edu.co/s/..."
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800
-                         placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#CC6628]/30
-                         focus:border-[#CC6628] disabled:opacity-60"
+              className="w-full border border-ud-borde-campo rounded-lg px-3 py-2 text-sm text-gray-800
+                         placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ud-naranja/30
+                         focus:border-ud-naranja disabled:opacity-60"
             />
           </div>
         </div>
@@ -237,12 +233,12 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
             onClick={() => onSave(form)}
             disabled={guardando}
             className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold
-                       bg-[#CC6628] hover:bg-[#b05820] text-white rounded-lg transition-colors
+                       bg-ud-naranja-fuerte hover:bg-ud-naranja-dark text-white rounded-lg transition-colors
                        shadow-sm disabled:opacity-60 disabled:cursor-not-allowed min-w-[140px] justify-center"
           >
             {guardando ? (
               <>
-                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <svg aria-hidden="true" className="w-4 h-4 motion-safe:animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10"
                     stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor"
@@ -264,7 +260,7 @@ function EditarModal({ poliza, guardando, onClose, onSave }) {
 
 export default function CarteraList() {
   const { cartera, loading, error, actualizarRegistro, refetch } = useCartera();
-  const { resumen, totales, loading: loadingResumen } = useCarteraResumen();
+  const { resumen, loading: loadingResumen } = useCarteraResumen();
 
   // ── UI local ─────────────────────────────────────────────────────────────
   const [busqueda,       setBusqueda]       = useState("");
@@ -335,7 +331,7 @@ export default function CarteraList() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-['Hind',sans-serif]">
+    <div className="min-h-screen bg-gray-50 p-6 font-texto">
 
       {/* ── CABECERA ── */}
       <DashboardHeader
@@ -345,10 +341,10 @@ export default function CarteraList() {
         accent="#3B82F6"
         accent2="#06B6D4"
         stats={[
-          { label: 'REGISTROS',  value: loading ? null : cartera.length,  desc: 'Pólizas en cartera'   },
-          { label: 'PENDIENTE',  value: loading ? null : kpis.pendientes,  desc: 'Por reintegrar'        },
-          { label: 'ABONADO',    value: loading ? null : kpis.abonados,    desc: 'Pago parcial'          },
-          { label: 'PAGADO',     value: loading ? null : kpis.pagados,     desc: 'Reintegro completo'    },
+          { label: 'Registros',  value: loading ? null : cartera.length,  desc: 'Pólizas en cartera'   },
+          { label: 'Pendiente',  value: loading ? null : kpis.pendientes,  desc: 'Por reintegrar'        },
+          { label: 'Abonado',    value: loading ? null : kpis.abonados,    desc: 'Pago parcial'          },
+          { label: 'Pagado',     value: loading ? null : kpis.pagados,     desc: 'Reintegro completo'    },
         ]}
       />
 
@@ -359,8 +355,8 @@ export default function CarteraList() {
       {(loadingResumen || resumen.length > 0) && (
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-3">
-            <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide">Resumen por Corredor</h2>
-            <span className="text-xs text-gray-400 font-normal normal-case">· Agrupado por intermediario de seguros</span>
+            <h2 className="text-sm font-bold text-gray-700">Resumen por Corredor</h2>
+            <span className="text-xs text-gray-500 font-normal normal-case">· Agrupado por intermediario de seguros</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {loadingResumen
@@ -374,31 +370,31 @@ export default function CarteraList() {
       {/* ── KPI CARDS ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Total pólizas</p>
+          <p className="text-xs font-semibold text-gray-500">Total pólizas</p>
           <p className="text-3xl font-bold text-gray-800 mt-1">
-            {loading ? <span className="inline-block w-8 h-7 bg-gray-100 rounded animate-pulse" /> : cartera.length}
+            {loading ? <span className="inline-block w-8 h-7 bg-gray-100 rounded motion-safe:animate-pulse" /> : cartera.length}
           </p>
         </div>
         <div className="bg-white rounded-xl border border-amber-100 p-4 shadow-sm">
-          <p className="text-xs font-semibold text-amber-600 uppercase tracking-wide">Pendientes</p>
+          <p className="text-xs font-semibold text-amber-700">Pendientes</p>
           <p className="text-3xl font-bold text-amber-700 mt-1">
-            {loading ? <span className="inline-block w-8 h-7 bg-amber-50 rounded animate-pulse" /> : kpis.pendientes}
+            {loading ? <span className="inline-block w-8 h-7 bg-amber-50 rounded motion-safe:animate-pulse" /> : kpis.pendientes}
           </p>
-          {!loading && <p className="text-xs text-amber-500 mt-0.5">{formatCOP(kpis.totalPendiente)}</p>}
+          {!loading && <p className="text-xs text-amber-700 mt-0.5">{formatCOP(kpis.totalPendiente)}</p>}
         </div>
         <div className="bg-white rounded-xl border border-blue-100 p-4 shadow-sm">
-          <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide">Abonados</p>
+          <p className="text-xs font-semibold text-blue-600">Abonados</p>
           <p className="text-3xl font-bold text-blue-700 mt-1">
-            {loading ? <span className="inline-block w-8 h-7 bg-blue-50 rounded animate-pulse" /> : kpis.abonados}
+            {loading ? <span className="inline-block w-8 h-7 bg-blue-50 rounded motion-safe:animate-pulse" /> : kpis.abonados}
           </p>
-          {!loading && <p className="text-xs text-blue-500 mt-0.5">{formatCOP(kpis.totalAbonado)}</p>}
+          {!loading && <p className="text-xs text-blue-700 mt-0.5">{formatCOP(kpis.totalAbonado)}</p>}
         </div>
         <div className="bg-white rounded-xl border border-green-100 p-4 shadow-sm">
-          <p className="text-xs font-semibold text-green-600 uppercase tracking-wide">Pagados</p>
+          <p className="text-xs font-semibold text-green-700">Pagados</p>
           <p className="text-3xl font-bold text-green-700 mt-1">
-            {loading ? <span className="inline-block w-8 h-7 bg-green-50 rounded animate-pulse" /> : kpis.pagados}
+            {loading ? <span className="inline-block w-8 h-7 bg-green-50 rounded motion-safe:animate-pulse" /> : kpis.pagados}
           </p>
-          {!loading && <p className="text-xs text-green-600 mt-0.5">{formatCOP(kpis.totalPagado)}</p>}
+          {!loading && <p className="text-xs text-green-700 mt-0.5">{formatCOP(kpis.totalPagado)}</p>}
         </div>
       </div>
 
@@ -408,7 +404,7 @@ export default function CarteraList() {
                       rounded-b-none border-b-0">
         {/* Buscador — crece, pero respeta el espacio de los controles */}
         <div className="relative flex-1 min-w-[180px]">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
+          <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
             fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -418,8 +414,8 @@ export default function CarteraList() {
             placeholder="Buscar por póliza, aseguradora, centro de costo..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg
-                       focus:outline-none focus:ring-2 focus:ring-[#CC6628]/30 focus:border-[#CC6628]"
+            className="w-full pl-9 pr-4 py-2 text-sm border border-ud-borde-campo rounded-lg
+                       focus:outline-none focus:ring-2 focus:ring-ud-naranja/30 focus:border-ud-naranja"
           />
         </div>
 
@@ -427,8 +423,8 @@ export default function CarteraList() {
         <select
           value={filtroEstado}
           onChange={(e) => setFiltroEstado(e.target.value)}
-          className="shrink-0 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700
-                     focus:outline-none focus:ring-2 focus:ring-[#CC6628]/30 focus:border-[#CC6628] bg-white"
+          className="shrink-0 border border-ud-borde-campo rounded-lg px-3 py-2 text-sm text-gray-700
+                     focus:outline-none focus:ring-2 focus:ring-ud-naranja/30 focus:border-ud-naranja bg-white"
         >
           <option value="TODOS">Todos los estados</option>
           <option value="PENDIENTE_REINTEGRO">Pendiente de Reintegro</option>
@@ -436,10 +432,10 @@ export default function CarteraList() {
           <option value="PAGADO">Pagado</option>
         </select>
 
-        {/* Exportar Excel — usa datosFiltrados para respetar la búsqueda activa */}
+        {/* Exportar CSV — usa datosFiltrados para respetar la búsqueda activa */}
         <button
           className="shrink-0 flex items-center gap-2 px-4 py-2 text-sm font-semibold
-                     bg-[#1A1A1A] hover:bg-[#333] text-white rounded-lg transition-colors
+                     bg-ud-gris-900 hover:bg-ud-gris-800 text-white rounded-lg transition-colors
                      whitespace-nowrap"
           onClick={() => {
             if (datosFiltrados.length === 0) {
@@ -459,25 +455,29 @@ export default function CarteraList() {
               "Enlace Soporte":     p.enlace_soporte_pago ?? "",
             }));
 
-            const ws = XLSX.utils.json_to_sheet(filas);
-            ws["!cols"] = [
-              { wch: 4 }, { wch: 20 }, { wch: 24 }, { wch: 30 }, { wch: 26 },
-              { wch: 22 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 45 },
-            ];
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Cartera IDEXUD");
+            // CSV con BOM y ";" (Excel en español lo abre directo). Reemplaza a la
+            // librería xlsx, que tiene vulnerabilidades publicadas (E-17).
+            const columnas = Object.keys(filas[0]);
+            const celda = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+            const csv = [columnas.map(celda).join(";"),
+              ...filas.map((f) => columnas.map((c) => celda(f[c])).join(";"))].join("\r\n");
             const fecha = new Date().toISOString().split("T")[0];
-            XLSX.writeFile(wb, `cartera-idexud-${fecha}.xlsx`);
-            toast.success("Excel generado", {
+            const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `cartera-idexud-${fecha}.csv`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 500);
+            toast.success("Archivo generado", {
               description: `${filas.length} registros exportados correctamente.`,
             });
           }}
         >
-          <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          Exportar Excel
+          Exportar CSV
         </button>
       </div>
 
@@ -489,8 +489,7 @@ export default function CarteraList() {
               {["#", "Póliza", "Centro Costo Sol.", "Centro Costo Pag.",
                 "Estado", "N.° OP", "Fecha OP", "Soporte", "Acciones"].map((col) => (
                 <th key={col}
-                  className="text-left px-4 py-3 text-xs font-semibold text-gray-400
-                             uppercase tracking-wide whitespace-nowrap">
+                  className="text-left px-4 py-3 text-xs font-semibold text-gray-500 whitespace-nowrap">
                   {col}
                 </th>
               ))}
@@ -503,8 +502,8 @@ export default function CarteraList() {
             {/* Sin resultados */}
             {!loading && datosFiltrados.length === 0 && (
               <tr>
-                <td colSpan={9} className="text-center py-16 text-gray-400 text-sm">
-                  <svg className="w-10 h-10 mx-auto mb-3 text-gray-200"
+                <td colSpan={9} className="text-center py-16 text-gray-500 text-sm">
+                  <svg aria-hidden="true" className="w-10 h-10 mx-auto mb-3 text-gray-200"
                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                       d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -524,14 +523,14 @@ export default function CarteraList() {
                     : "hover:bg-gray-50/60"
                 }`}
               >
-                <td className="px-4 py-3.5 text-gray-300 font-mono text-xs">
+                <td className="px-4 py-3.5 text-gray-500 font-mono text-xs">
                   {String(idx + 1).padStart(2, "0")}
                 </td>
 
                 <td className="px-4 py-3.5">
                   <p className="font-semibold text-gray-800 text-xs font-mono">{poliza.numero_poliza}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">{poliza.aseguradora}</p>
-                  <p className="text-xs text-[#CC6628] font-medium">{formatCOP(poliza.valor_poliza)}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{poliza.aseguradora}</p>
+                  <p className="text-xs text-ud-naranja-fuerte font-medium">{formatCOP(poliza.valor_poliza)}</p>
                 </td>
 
                 <td className="px-4 py-3.5 text-gray-600 text-xs max-w-[160px]">
@@ -546,8 +545,8 @@ export default function CarteraList() {
                   <BadgeEstadoCartera estado={poliza.estado_cartera} />
                 </td>
 
-                <td className="px-4 py-3.5 font-mono text-xs text-gray-700">
-                  {poliza.orden_pago_numero || <span className="text-gray-300">—</span>}
+                <td className="px-4 py-3.5 text-xs text-gray-700 tabular-nums">
+                  {poliza.orden_pago_numero || <span className="text-gray-500">Sin orden</span>}
                 </td>
 
                 <td className="px-4 py-3.5 text-xs text-gray-600 whitespace-nowrap">
@@ -560,18 +559,18 @@ export default function CarteraList() {
                       href={poliza.enlace_soporte_pago}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-[#CC6628]
-                                 hover:text-[#b05820] font-medium"
+                      className="inline-flex items-center gap-1 text-xs text-ud-naranja-fuerte
+                                 hover:text-ud-naranja-dark font-medium"
                       title={poliza.enlace_soporte_pago}
                     >
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                           d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                       </svg>
                       Ver
                     </a>
                   ) : (
-                    <span className="text-gray-300 text-xs">—</span>
+                    <span className="text-gray-500 text-xs">Sin soporte</span>
                   )}
                 </td>
 
@@ -579,10 +578,10 @@ export default function CarteraList() {
                   <button
                     onClick={() => setPolizaEditando(poliza)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold
-                               text-[#CC6628] bg-[#CC6628]/8 hover:bg-[#CC6628]/15 rounded-lg
-                               transition-colors border border-[#CC6628]/20"
+                               text-ud-naranja-fuerte bg-ud-naranja-fuerte/8 hover:bg-ud-naranja-fuerte/15 rounded-lg
+                               transition-colors border border-ud-naranja/20"
                   >
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                         d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
@@ -596,14 +595,14 @@ export default function CarteraList() {
 
         {/* Footer */}
         <div className="px-4 py-3 border-t border-gray-50 flex items-center justify-between">
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-gray-500">
             Mostrando{" "}
             <span className="font-semibold text-gray-600">{datosFiltrados.length}</span>{" "}
             de{" "}
             <span className="font-semibold text-gray-600">{cartera.length}</span>{" "}
             registros
           </p>
-          <p className="text-xs text-gray-300">IDEXUD · Universidad Distrital</p>
+          <p className="text-xs text-gray-500">IDEXUD · Universidad Distrital</p>
         </div>
       </div>
 

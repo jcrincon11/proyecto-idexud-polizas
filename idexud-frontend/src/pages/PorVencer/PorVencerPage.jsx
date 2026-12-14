@@ -3,20 +3,21 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
-import { AlertTriangle, CalendarClock, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
+import DashboardHeader from "../../components/layout/DashboardHeader";
 import { polizasApi } from "../../services/api";
 
 // ─── MAPAS DE TIPO ────────────────────────────────────────────────────────────
 
 const TIPO_COLORS = {
-  CUMPLIMIENTO:      "#CC6628",
-  RCE:               "#2563eb",
+  CUMPLIMIENTO:      "var(--color-marca)",
+  RCE:               "var(--color-info-2)",
   CALIDAD_SERVICIO:  "#7c3aed",
   PAGO_SALARIOS:     "#16a34a",
   ESTABILIDAD_OBRA:  "#d97706",
   CORRECTO_MANEJO:   "#0891b2",
   RESPONSABILIDAD_CIVIL: "#be185d",
-  OTRO:              "#94a3b8",
+  OTRO:              "var(--color-texto-3)",
 };
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
@@ -51,7 +52,7 @@ function calcularVencimientosSemanales(polizas) {
     const fin = new Date(inicio);
     fin.setDate(inicio.getDate() + 6);
     const semanaNum = getISOWeek(inicio);
-    const label = `${inicio.toLocaleDateString("es-CO", { day: "numeric", month: "short" })} – ${fin.toLocaleDateString("es-CO", { day: "numeric", month: "short" })}`;
+    const label = `${inicio.toLocaleDateString("es-CO", { day: "numeric", month: "short" })} al ${fin.toLocaleDateString("es-CO", { day: "numeric", month: "short" })}`;
     return { semana: `S.${semanaNum}`, label, vencen: 0, _inicio: inicio, _fin: fin };
   });
 
@@ -95,10 +96,10 @@ function TooltipBarra({ active, payload, label, semanales }) {
   return (
     <div className="bg-white border border-gray-100 rounded-xl shadow-lg px-4 py-3 text-sm min-w-[160px]">
       <p className="font-bold text-gray-700">{label}</p>
-      <p className="text-[11px] text-gray-400 mb-2">{item?.label}</p>
+      <p className="text-[11px] text-gray-500 mb-2">{item?.label}</p>
       <p className="flex items-center justify-between gap-4">
         <span className="text-gray-500">Vencimientos</span>
-        <span className="font-bold text-[#CC6628]">{payload[0].value}</span>
+        <span className="font-bold text-ud-naranja-fuerte">{payload[0].value}</span>
       </p>
     </div>
   );
@@ -115,7 +116,7 @@ function TooltipTorta({ active, payload, distribucion }) {
         <span className="font-semibold text-gray-700">{name}</span>
       </div>
       <p className="text-gray-500">
-        {value} pólizas — <span className="font-bold text-gray-800">{Math.round((value / total) * 100)}%</span>
+        {value} pólizas, <span className="font-bold text-gray-800">{Math.round((value / total) * 100)}%</span>
       </p>
     </div>
   );
@@ -131,9 +132,9 @@ function KpiCard({ icon: Icon, label, value, sublabel, accent, bg, border }) {
           <Icon size={20} className="text-white" />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide truncate">{label}</p>
+          <p className="text-xs font-semibold text-gray-500 truncate">{label}</p>
           <p className={`text-3xl font-bold mt-0.5 leading-none ${accent}`}>{value}</p>
-          {sublabel && <p className="text-xs text-gray-400 mt-1">{sublabel}</p>}
+          {sublabel && <p className="text-xs text-gray-500 mt-1">{sublabel}</p>}
         </div>
       </div>
     </div>
@@ -142,7 +143,7 @@ function KpiCard({ icon: Icon, label, value, sublabel, accent, bg, border }) {
 
 function KpiSkeleton() {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm animate-pulse">
+    <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm motion-safe:animate-pulse">
       <div className="flex items-start gap-4">
         <div className="w-11 h-11 rounded-xl bg-gray-100 flex-shrink-0" />
         <div className="flex-1">
@@ -157,7 +158,7 @@ function KpiSkeleton() {
 
 function SkeletonFila() {
   return (
-    <tr className="animate-pulse">
+    <tr className="motion-safe:animate-pulse">
       <td className="px-5 py-4"><div className="h-3.5 bg-gray-100 rounded w-32" /></td>
       <td className="px-5 py-4"><div className="h-5 bg-gray-100 rounded-full w-20" /></td>
       <td className="px-5 py-4">
@@ -173,18 +174,18 @@ function SkeletonFila() {
 
 function BadgeDias({ dias }) {
   if (dias < 0)   return <span className="inline-flex items-center gap-1 text-xs font-bold text-red-800 bg-red-100 border border-red-300 px-2.5 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-red-700" />VENCIDA</span>;
-  if (dias <= 7)  return <span className="inline-flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />{dias} días</span>;
-  if (dias <= 15) return <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />{dias} días</span>;
+  if (dias <= 7)  return <span className="inline-flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />{dias} días</span>;
+  if (dias <= 15) return <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />{dias} días</span>;
   return            <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-blue-400" />{dias} días</span>;
 }
 
 function UrgencyBar({ dias }) {
   const pct = Math.max(4, Math.min(100, 100 - (dias / 60) * 100));
-  const color = dias <= 7 ? "#dc2626" : dias <= 15 ? "#d97706" : "#2563eb";
+  const color = dias <= 7 ? "var(--color-peligro)" : dias <= 15 ? "#d97706" : "var(--color-info-2)";
   return (
     <div className="flex items-center gap-2">
       <div className="w-20 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: color }} />
+        <div className="h-full rounded-full transition" style={{ width: `${pct}%`, background: color }} />
       </div>
     </div>
   );
@@ -196,6 +197,14 @@ export default function PorVencerPage() {
   const [polizas, setPolizas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
+  // Total real de vencidas: la tabla solo trae las vencidas de los últimos 30 días.
+  const [vencidasTotal, setVencidasTotal] = useState(null);
+
+  useEffect(() => {
+    polizasApi.stats()
+      .then(({ data }) => setVencidasTotal(data.vencidas ?? null))
+      .catch(() => setVencidasTotal(null));
+  }, []);
 
   useEffect(() => {
     // Usamos rango de fechas en lugar de solo_por_vencer_dias porque ese filtro
@@ -216,17 +225,6 @@ export default function PorVencerPage() {
           // ante ausencia del campo o desfase de timezone
           dias_para_vencer: p.dias_para_vencer ?? calcDiasLocal(p.vigencia_hasta),
         }));
-        console.log('[PorVencer] API →', {
-          total_backend: data.total,
-          items_recibidos: items.length,
-          muestra: items.slice(0, 3).map(p => ({
-            numero: p.numero_poliza,
-            estado: p.estado,
-            vigencia_hasta: p.vigencia_hasta,
-            dias_backend: p.dias_para_vencer,
-            dias_local: calcDiasLocal(p.vigencia_hasta),
-          })),
-        });
         setPolizas(items);
       })
       .catch((err) => {
@@ -248,14 +246,6 @@ export default function PorVencerPage() {
     const resultado = [...polizas]
       .sort((a, b) => (a.dias_para_vencer ?? 0) - (b.dias_para_vencer ?? 0));
 
-    console.log('[PorVencer useMemo] polizas recibidas:', polizas.length,
-      '→ ordenadas:', resultado.length,
-      '| muestra:', resultado.slice(0, 3).map(p => ({
-        numero: p.numero_poliza,
-        vigencia_hasta: p.vigencia_hasta,
-        dias: p.dias_para_vencer,
-        local: calcDiasLocal(p.vigencia_hasta),
-      })));
 
     // Fallback: si el array llegó vacío pero hay datos en polizas, algo va mal con el filtro
     if (resultado.length === 0 && polizas.length > 0) {
@@ -281,49 +271,27 @@ export default function PorVencerPage() {
   const totalVencidas = polizasVencidas.length;
 
   return (
-    <div className="min-h-screen bg-gray-50 space-y-6 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
 
-      {/* ── CABECERA EJECUTIVA ─────────────────────────────────────────────── */}
-      <div
-        className="rounded-2xl px-8 py-7 text-white overflow-hidden relative"
-        style={{ background: "linear-gradient(135deg, #1A1A1A 0%, #2E2E2E 60%, #1a2540 100%)" }}
+      <DashboardHeader
+        title="Vencimientos de pólizas"
+        subtitle="Garantías que vencen en las próximas 8 semanas."
       >
-        <div className="absolute right-0 top-0 w-72 h-72 rounded-full opacity-5"
-          style={{ background: "#2563eb", transform: "translate(30%, -30%)" }} />
-        <div className="absolute right-20 bottom-0 w-40 h-40 rounded-full opacity-5"
-          style={{ background: "#dc2626", transform: "translateY(50%)" }} />
-
-        <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-blue-400">IDEXUD · Pólizas por Vencer</span>
-            </div>
-            <h1 className="text-3xl font-bold font-['Lora',serif] leading-tight">
-              Vencimientos de Pólizas
-            </h1>
-            <p className="text-sm text-gray-400 mt-1.5 max-w-md">
-              Panorama ejecutivo de garantías próximas a vencer. Período analizado: próximas 8 semanas.
-            </p>
-          </div>
-          {!loading && criticas7 > 0 && (
-            <div className="flex items-center gap-2 bg-red-500/15 border border-red-500/25 rounded-xl px-4 py-2.5">
-              <AlertTriangle size={14} className="text-red-400" />
-              <div>
-                <p className="text-[10px] text-red-300 uppercase tracking-wide font-semibold">Atención inmediata</p>
-                <p className="text-sm font-bold text-red-200">{criticas7} pólizas vencen en ≤ 7 días</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+        {!loading && criticas7 > 0 && (
+          <p className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-800">
+            <AlertTriangle size={16} className="text-red-600 flex-shrink-0" aria-hidden="true" />
+            <span><strong>{criticas7}</strong> {criticas7 === 1 ? 'póliza vence' : 'pólizas vencen'} en 7 días o menos</span>
+          </p>
+        )}
+      </DashboardHeader>
 
       {/* Banner de error */}
       {error && (
         <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-red-50 border border-red-200">
-          <AlertTriangle size={16} className="text-red-500 mt-0.5 flex-shrink-0" />
+          <AlertTriangle size={16} className="text-red-700 mt-0.5 flex-shrink-0" />
           <div>
             <p className="font-semibold text-sm text-red-700">No se pudieron cargar los datos</p>
-            <p className="text-xs text-red-500 mt-0.5">{error}</p>
+            <p className="text-xs text-red-700 mt-0.5">{error}</p>
           </div>
         </div>
       )}
@@ -333,10 +301,10 @@ export default function PorVencerPage() {
         {loading
           ? Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)
           : <>
-              <KpiCard icon={AlertTriangle} label="Críticas (≤ 7 días)"   value={criticas7}      sublabel="Requieren acción inmediata" accent="text-red-600"   bg="bg-red-500"    border="border-red-100" />
-              <KpiCard icon={CalendarClock} label="Urgentes (8-15 días)"  value={urgentes15}     sublabel="Gestión prioritaria"        accent="text-amber-600" bg="bg-amber-500"  border="border-amber-100" />
-              <KpiCard icon={ShieldCheck}   label="Próximas (16-30 días)" value={proximas30}     sublabel="En seguimiento"             accent="text-blue-600"  bg="bg-blue-600"   border="border-blue-100" />
-              <KpiCard icon={XCircle}       label="Vencidas"              value={totalVencidas}  sublabel="Vigencia expirada"          accent="text-gray-700"  bg="bg-gray-500"   border="border-gray-200" />
+              <KpiCard icon={AlertTriangle} label="Críticas (7 días o menos)"   value={criticas7}      sublabel="Requieren acción inmediata" accent="text-red-600"   bg="bg-red-500"    border="border-red-100" />
+              <KpiCard icon={CalendarClock} label="Urgentes (8 a 15 días)"  value={urgentes15}     sublabel="Gestión prioritaria"        accent="text-amber-700" bg="bg-amber-500"  border="border-amber-100" />
+              <KpiCard icon={ShieldCheck}   label="Próximas (16 a 30 días)" value={proximas30}     sublabel="En seguimiento"             accent="text-blue-600"  bg="bg-blue-600"   border="border-blue-100" />
+              <KpiCard icon={XCircle}       label="Vencidas"              value={vencidasTotal ?? totalVencidas}  sublabel={`${totalVencidas} en los últimos 30 días`}          accent="text-gray-700"  bg="bg-gray-500"   border="border-gray-200" />
             </>
         }
       </div>
@@ -348,15 +316,15 @@ export default function PorVencerPage() {
         <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <div className="flex items-start justify-between mb-6">
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Proyección</p>
+              <p className="text-xs font-semibold text-gray-500">Proyección</p>
               <h2 className="text-lg font-bold text-gray-900 mt-0.5">Vencimientos por semana</h2>
             </div>
-            <span className="text-xs text-gray-400 bg-gray-50 border border-gray-100 rounded-lg px-3 py-1.5">
+            <span className="text-xs text-gray-500 bg-gray-50 border border-gray-100 rounded-lg px-3 py-1.5">
               Próximas 8 semanas · Datos reales
             </span>
           </div>
           {loading
-            ? <div className="h-[230px] bg-gray-50 rounded-xl animate-pulse" />
+            ? <div className="h-[230px] bg-gray-50 rounded-xl motion-safe:animate-pulse" />
             : <>
                 <ResponsiveContainer width="100%" height={230}>
                   <BarChart data={vencimientosSemanales} barCategoryGap="32%">
@@ -366,13 +334,13 @@ export default function PorVencerPage() {
                     <Tooltip content={<TooltipBarra semanales={vencimientosSemanales} />} cursor={{ fill: "#f9fafb" }} />
                     <Bar dataKey="vencen" name="Pólizas" radius={[7, 7, 0, 0]} maxBarSize={44}>
                       {vencimientosSemanales.map((entry) => (
-                        <Cell key={entry.semana} fill={entry.vencen >= 7 ? "#CC6628" : entry.vencen >= 4 ? "#d97706" : "#93c5fd"} />
+                        <Cell key={entry.semana} fill={entry.vencen >= 7 ? "var(--color-marca)" : entry.vencen >= 4 ? "#d97706" : "#93c5fd"} />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
-                <div className="flex items-center gap-5 mt-3 justify-end text-xs text-gray-400">
-                  <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "#CC6628" }} />Alta carga (≥ 7)</span>
+                <div className="flex items-center gap-5 mt-3 justify-end text-xs text-gray-500">
+                  <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--color-marca)" }} />Alta carga (≥ 7)</span>
                   <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-amber-400" />Media (4-6)</span>
                   <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-blue-300" />Baja (≤ 3)</span>
                 </div>
@@ -383,11 +351,11 @@ export default function PorVencerPage() {
         {/* Torta: distribución por tipo */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <div className="mb-5">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Composición</p>
+            <p className="text-xs font-semibold text-gray-500">Composición</p>
             <h2 className="text-lg font-bold text-gray-900 mt-0.5">Por tipo de garantía</h2>
           </div>
           {loading
-            ? <div className="h-[170px] bg-gray-50 rounded-xl animate-pulse" />
+            ? <div className="h-[170px] bg-gray-50 rounded-xl motion-safe:animate-pulse" />
             : <>
                 <ResponsiveContainer width="100%" height={170}>
                   <PieChart>
@@ -408,7 +376,7 @@ export default function PorVencerPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-gray-800">{d.value}</span>
-                          <span className="text-gray-400 w-7 text-right">{Math.round((d.value / total) * 100)}%</span>
+                          <span className="text-gray-500 w-7 text-right">{Math.round((d.value / total) * 100)}%</span>
                         </div>
                       </div>
                     );
@@ -424,7 +392,7 @@ export default function PorVencerPage() {
         <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-gray-900">Pólizas que requieren gestión inmediata</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Ordenadas por proximidad al vencimiento · Datos en tiempo real</p>
+            <p className="text-xs text-gray-500 mt-0.5">Ordenadas por proximidad al vencimiento · Datos en tiempo real</p>
           </div>
           {!loading && (
             <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-100 px-3 py-1 rounded-full">
@@ -438,7 +406,7 @@ export default function PorVencerPage() {
             <thead>
               <tr className="bg-gray-50/70 border-b border-gray-100">
                 {["N.° Póliza", "Tipo", "Contratista", "Valor asegurado", "Vencimiento", "Urgencia"].map((col) => (
-                  <th key={col} className="text-left px-5 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">{col}</th>
+                  <th key={col} className="text-left px-5 py-3 text-[11px] font-bold text-gray-500 whitespace-nowrap">{col}</th>
                 ))}
               </tr>
             </thead>
@@ -448,12 +416,12 @@ export default function PorVencerPage() {
               ) : polizasOrdenadas.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-16 text-center">
-                    <div className="text-4xl mb-3">✅</div>
+                    <CheckCircle2 size={32} className="mx-auto mb-3 text-green-700" aria-hidden="true" />
                     <p className="font-semibold text-gray-700 text-sm">No hay pólizas en el período analizado</p>
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="text-xs text-gray-500 mt-1">
                       No se encontraron pólizas con vencimiento entre los últimos 30 días y los próximos 60 días.
                     </p>
-                    <p className="text-xs text-gray-300 mt-0.5">
+                    <p className="text-xs text-gray-500 mt-0.5">
                       Verifique que existan pólizas con fechas de vigencia registradas en ese período.
                     </p>
                   </td>
@@ -462,7 +430,7 @@ export default function PorVencerPage() {
                 polizasOrdenadas.map((p) => (
                   <tr key={p.id} className="hover:bg-gray-50/60 transition-colors group">
                     <td className="px-5 py-4">
-                      <span className="font-mono text-xs font-bold text-gray-800 group-hover:text-[#CC6628] transition-colors">
+                      <span className="font-mono text-xs font-bold text-gray-800 group-hover:text-ud-naranja-dark transition-colors">
                         {p.numero_poliza}
                       </span>
                     </td>
@@ -475,7 +443,7 @@ export default function PorVencerPage() {
                       <p className="text-xs font-semibold text-gray-800">
                         {p.contratista?.nombre_razon_social ?? "—"}
                       </p>
-                      <p className="text-[11px] text-gray-400 mt-0.5">
+                      <p className="text-[11px] text-gray-500 mt-0.5">
                         {p.contratista?.numero_identificacion ?? ""}
                       </p>
                     </td>
@@ -499,10 +467,10 @@ export default function PorVencerPage() {
         </div>
 
         <div className="px-5 py-3 border-t border-gray-50 flex items-center justify-between">
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-gray-500">
             Datos en tiempo real · Base de datos IDEXUD
           </p>
-          <p className="text-xs text-gray-300">Universidad Distrital Francisco José de Caldas</p>
+          <p className="text-xs text-gray-500">Universidad Distrital Francisco José de Caldas</p>
         </div>
       </div>
 

@@ -21,17 +21,16 @@ Convenciones:
 """
 
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, get_db
+from app.api.deps import CurrentUser, get_db, require_roles
 from app.models.poliza import EstadoPoliza, TipoPoliza
 from app.schemas.poliza import (
     PolizaCreate,
     PolizaListResponse,
-    PolizaResponse,
     PolizaResponseDetalle,
     PolizaUpdate,
 )
@@ -115,6 +114,11 @@ async def listar_polizas(
             ),
         ),
     ] = None,
+    # ── Orden (se aplica a todas las pólizas, antes de paginar) ───────────────
+    ordenar: Annotated[
+        Literal["vencimiento", "reciente", "antigua", "valor", "progreso"],
+        Query(description="vencimiento (por defecto), reciente, antigua, valor o progreso."),
+    ] = "vencimiento",
 ) -> PolizaListResponse:
     service = PolizaService(db)
     return await service.listar(
@@ -130,6 +134,7 @@ async def listar_polizas(
         vence_despues_de=vence_despues_de,
         solo_por_vencer_dias=solo_por_vencer_dias,
         busqueda=busqueda,
+        ordenar=ordenar,
     )
 
 
@@ -142,6 +147,7 @@ async def listar_polizas(
     response_model=PolizaResponseDetalle,
     status_code=status.HTTP_201_CREATED,
     summary="Registrar nueva póliza",
+    dependencies=[require_roles("PMO", "JURIDICA")],
     description=(
         "Crea una nueva póliza en estado BORRADOR y genera automáticamente "
         "su checklist de expedición con los 10 pasos en estado pendiente."
@@ -150,7 +156,7 @@ async def listar_polizas(
 async def crear_poliza(
     payload: PolizaCreate,
     db: DbSession,
-    current_user: CurrentUser,  # TODO: Integrar con servicio de Auth
+    current_user: CurrentUser,
 ) -> PolizaResponseDetalle:
     service = PolizaService(db)
     return await service.crear(payload, modificado_por=current_user["email"])
@@ -297,6 +303,7 @@ async def obtener_poliza(
     "/{poliza_id}",
     response_model=PolizaResponseDetalle,
     summary="Actualizar póliza (parcial)",
+    dependencies=[require_roles("PMO", "JURIDICA", "FINANCIERA")],
     description=(
         "Actualiza solo los campos enviados en el cuerpo. "
         "El campo 'estado' sigue el flujo de negocio: "
@@ -307,7 +314,7 @@ async def actualizar_poliza(
     poliza_id: int,
     payload: PolizaUpdate,
     db: DbSession,
-    current_user: CurrentUser,  # TODO: Integrar con servicio de Auth
+    current_user: CurrentUser,
 ) -> PolizaResponseDetalle:
     service = PolizaService(db)
     return await service.actualizar(poliza_id, payload, modificado_por=current_user["email"])
@@ -321,6 +328,7 @@ async def actualizar_poliza(
     "/{poliza_id}",
     response_model=PolizaResponseDetalle,
     summary="Actualizar póliza (panel de administración)",
+    dependencies=[require_roles("JURIDICA")],
     description=(
         "Actualiza los campos enviados de la póliza indicada. "
         "Pensado para el formulario de edición del administrador: "
@@ -345,6 +353,7 @@ async def actualizar_poliza_put(
     "/{poliza_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Eliminar póliza (borrado físico)",
+    dependencies=[require_roles("ADMIN")],
     description=(
         "Elimina físicamente la póliza y todos sus registros asociados "
         "(checklist, siniestros, alertas) de la base de datos. "

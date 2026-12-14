@@ -755,7 +755,7 @@ def main():
                 INSERT INTO polizas (
                     numero_poliza, tipo, modalidad, estado,
                     vigencia_desde, vigencia_hasta,
-                    valor_asegurado,
+                    valor_asegurado, valor_prima,
                     numero_contrato,
                     numero_adicion,
                     aseguradora_id, contratista_id, corredor_id,
@@ -766,7 +766,7 @@ def main():
                 ) VALUES (
                     %s, %s, %s, %s,
                     %s, %s,
-                    %s,
+                    %s, %s,
                     %s,
                     %s,
                     %s, %s, %s,
@@ -780,6 +780,8 @@ def main():
                     numero_poliza, tipo, "POLIZA_SEGURO", "BORRADOR",
                     vigencia_desde, vigencia_hasta,
                     float(valor_asegurado),
+                    # La columna "valor" del reporte es la PRIMA pagada (E-25).
+                    float(valor_asegurado) if valor_asegurado > 1 else None,
                     numero_contrato,
                     row.get("anexo"),
                     aseg_id, contratista_id, corredor_id,

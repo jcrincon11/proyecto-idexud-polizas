@@ -25,7 +25,7 @@ class ChecklistExpedicion(Base):
     Cada campo booleano representa un paso del proceso de expedición.
     Los campos _fecha y _responsable son opcionales y registran cuándo
     y quién completó cada paso (trazabilidad de auditoría).
-    
+
     PASOS DEL FLUJO ESTÁNDAR IDEXUD:
       1.  Solicitud de póliza recibida
       2.  Documentos del contratista verificados

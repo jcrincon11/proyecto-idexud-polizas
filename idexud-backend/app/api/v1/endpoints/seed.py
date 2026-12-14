@@ -11,13 +11,13 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select
 
-from app.api.deps import get_db
+from app.api.deps import get_db, require_roles
 from app.core.config import settings
 from app.models.aseguradora import Aseguradora
 from app.models.contratista import Contratista, TipoContratista
-from app.models.poliza import EstadoCartera, EstadoPoliza, ModalidadGarantia, Poliza, TipoPoliza
+from app.models.poliza import EstadoCartera, EstadoPoliza, Poliza, TipoPoliza
 from app.models.checklist import ChecklistExpedicion
 
 router = APIRouter(prefix="/seed", tags=["Demo / Seed"])
@@ -173,6 +173,7 @@ def _polizas_demo(aseg_ids: list[int], cont_ids: list[int]) -> list[dict]:
 @router.post(
     "/demo",
     summary="Sembrar datos de demo",
+    dependencies=[require_roles("ADMIN")],
     description=(
         "Crea aseguradoras, contratistas y pólizas de muestra para la demo. "
         "**Solo disponible en ENVIRONMENT=development.** "

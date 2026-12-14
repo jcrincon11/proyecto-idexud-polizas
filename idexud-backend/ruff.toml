@@ -1,0 +1,13 @@
+target-version = "py312"
+line-length = 120
+extend-exclude = ["alembic/versions", ".venv", "uploads"]
+
+[lint]
+select = ["E", "F", "W"]
+# E701: el código usa a propósito "if x: return" en una línea en algunos helpers
+ignore = ["E501", "E701"]
+
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]   # re-exportaciones (registro de modelos en SQLAlchemy)
+"tests/conftest.py" = ["E402"]
+"app/main.py" = ["E402"]

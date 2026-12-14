@@ -64,7 +64,8 @@ class CarteraResponse(SchemaBase):
             orden_pago_numero=poliza.orden_pago_numero,
             orden_pago_fecha=poliza.orden_pago_fecha,
             enlace_soporte_pago=poliza.enlace_soporte_pago,
-            valor_poliza=poliza.valor_asegurado or Decimal("0"),
+            # La cartera es el reintegro de la prima (E-25), igual que el resumen.
+            valor_poliza=poliza.valor_prima or Decimal("0"),
         )
 
 

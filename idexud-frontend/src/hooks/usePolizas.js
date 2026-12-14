@@ -28,6 +28,7 @@ export function usePolizas(filtrosIniciales = {}) {
         ...(filtros.tipo           && { tipo:                filtros.tipo }),
         ...(filtros.busqueda       && { busqueda:            filtros.busqueda }),
         ...(filtros.por_vencer_dias != null && { solo_por_vencer_dias: filtros.por_vencer_dias }),
+        ...(filtros.ordenar        && { ordenar:             filtros.ordenar }),
       };
       const { data: resultado } = await polizasApi.listar(params);
       setData(resultado);

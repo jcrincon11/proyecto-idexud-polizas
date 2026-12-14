@@ -11,7 +11,7 @@
  */
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, ClipboardList } from 'lucide-react';
 
 const LABEL_TIPO = {
   POLIZA_CUMPLIMIENTO: 'Póliza de Cumplimiento',
@@ -24,7 +24,7 @@ const LABEL_TIPO = {
 function FilaTicket({ label, valor, ultimo = false }) {
   return (
     <div className={`flex justify-between items-start gap-4 py-2.5 ${!ultimo ? 'border-b border-gray-200' : ''}`}>
-      <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider flex-shrink-0 pt-0.5">
+      <span className="text-[11px] text-gray-500 font-bold flex-shrink-0 pt-0.5">
         {label}
       </span>
       <span className="text-sm text-gray-900 font-medium text-right leading-snug">
@@ -71,34 +71,31 @@ export default function SolicitudSuccessModal({ isOpen, onClose, solicitud }) {
 
           {/* Ícono de éxito + título */}
           <div className="flex flex-col items-center mb-7">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center mb-4 shadow-lg shadow-emerald-200/60">
+            <div className="w-20 h-20 rounded-full bg-emerald-600 flex items-center justify-center mb-4">
               <CheckCircle2 size={40} className="text-white" />
             </div>
-            <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-[0.15em] mb-1">
-              Solicitud Creada
-            </p>
             <h2 className="text-2xl font-bold text-gray-900 text-center leading-tight">
-              ¡Todo listo para revisión!
+              Solicitud creada y lista para revisión
             </h2>
           </div>
 
           {/* Ticket de radicado */}
           <div className="border border-gray-200 rounded-2xl overflow-hidden">
             {/* Header del ticket */}
-            <div className="bg-gradient-to-r from-gray-900 to-gray-700 px-6 py-5">
-              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.15em] mb-1">
+            <div className="bg-ud-gris-900 px-6 py-5">
+              <p className="text-[11px] text-gray-500 font-bold mb-1">
                 N° de Radicado
               </p>
-              <p className="font-mono text-white font-bold text-2xl tracking-wider">
+              <p className="font-mono text-white font-bold text-2xl">
                 {radicado}
               </p>
             </div>
 
             {/* Separador estilo ticket */}
             <div className="relative h-5 bg-gray-50 flex items-center">
-              <div style={{ position: 'absolute', left: '-10px', width: '20px', height: '20px', borderRadius: '50%', background: 'white', border: '1.5px solid #e5e7eb' }} />
+              <div style={{ position: 'absolute', left: '-10px', width: '20px', height: '20px', borderRadius: '50%', background: 'white', border: '1.5px solid var(--color-linea)' }} />
               <div className="flex-1 border-t-2 border-dashed border-gray-200 mx-4" />
-              <div style={{ position: 'absolute', right: '-10px', width: '20px', height: '20px', borderRadius: '50%', background: 'white', border: '1.5px solid #e5e7eb' }} />
+              <div style={{ position: 'absolute', right: '-10px', width: '20px', height: '20px', borderRadius: '50%', background: 'white', border: '1.5px solid var(--color-linea)' }} />
             </div>
 
             {/* Cuerpo del ticket */}
@@ -127,7 +124,7 @@ export default function SolicitudSuccessModal({ isOpen, onClose, solicitud }) {
 
           {/* Aviso de siguiente paso */}
           <div className="mt-4 flex items-start gap-3 px-4 py-3 rounded-xl bg-blue-50 border border-blue-200">
-            <span className="text-lg flex-shrink-0">📋</span>
+            <ClipboardList size={18} className="flex-shrink-0" aria-hidden="true" />
             <p className="text-sm text-blue-800 leading-relaxed">
               La solicitud está en cola para revisión PMO. Recibirás una
               notificación cuando avance al siguiente estado.
@@ -139,9 +136,9 @@ export default function SolicitudSuccessModal({ isOpen, onClose, solicitud }) {
         <div className="px-7 py-5 border-t border-gray-100 bg-gray-50/70 flex-shrink-0">
           <button
             onClick={onClose}
-            className="w-full py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.98] text-white font-bold text-sm rounded-xl transition-all shadow-sm shadow-emerald-200"
+            className="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl transition shadow-sm shadow-emerald-200"
           >
-            Entendido ✓
+            Entendido
           </button>
         </div>
       </div>

@@ -15,9 +15,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, get_db
+from app.api.deps import CurrentUser, get_db, require_roles
 from app.models.anexo import Anexo
-from app.models.poliza import Poliza
+from app.models.poliza import EstadoPoliza, Poliza
 from app.schemas.anexo import AnexoCreate, AnexoResponse
 
 router = APIRouter(tags=["Anexos"])
@@ -58,6 +58,7 @@ async def listar_anexos(poliza_id: int, db: DbSession) -> list[AnexoResponse]:
     response_model=AnexoResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Crear un anexo para una póliza",
+    dependencies=[require_roles("JURIDICA")],
 )
 async def crear_anexo(
     poliza_id: int,
@@ -65,10 +66,19 @@ async def crear_anexo(
     db: DbSession,
     current_user: CurrentUser,
 ) -> AnexoResponse:
-    await _get_poliza_o_404(poliza_id, db)
+    poliza = await _get_poliza_o_404(poliza_id, db)
 
     anexo = Anexo(poliza_id=poliza_id, **payload.model_dump())
     db.add(anexo)
+
+    # El anexo modifica la póliza: prórroga → nueva vigencia; adición → más valor.
+    if anexo.nueva_fecha_fin and anexo.nueva_fecha_fin > poliza.vigencia_hasta:
+        poliza.vigencia_hasta = anexo.nueva_fecha_fin
+        if poliza.estado in (EstadoPoliza.POR_VENCER, EstadoPoliza.VENCIDA):
+            poliza.estado = EstadoPoliza.ACTIVA  # el scheduler lo recalcula a diario
+    if anexo.valor_adicionado:
+        poliza.valor_asegurado = (poliza.valor_asegurado or 0) + anexo.valor_adicionado
+    poliza.modificado_por = current_user.email
     await db.commit()
     await db.refresh(anexo)
     return AnexoResponse.model_validate(anexo)

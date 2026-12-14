@@ -1,390 +1,287 @@
-import { useState, useEffect, useMemo } from "react";
+/**
+ * Motor de alertas (N-01 / E-01 / E-02 / E-03).
+ *
+ * - Bandeja de alertas generadas por el scheduler: internas (campanita) y correos.
+ * - Estado del programador de tareas con la próxima ejecución de cada tarea.
+ * - ADMIN puede ejecutar una tarea en el momento (útil en la demo).
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell,
-} from "recharts";
-import { Bell, Mail, ShieldAlert, TrendingUp, AlertTriangle, Clock, Info } from "lucide-react";
-import { polizasApi } from "../../services/api";
+  Bell, Mail, Play, RefreshCw, CheckCheck, EyeOff, Clock, AlertTriangle, CheckCircle2, XCircle,
+} from 'lucide-react';
+import DashboardHeader from '../../components/layout/DashboardHeader';
+import Pagination from '../../components/ui/Pagination';
+import { Cargando, ErrorCaja, Vacio, BotonCarga } from '../../components/ui/Estados';
+import { alertasApi, schedulerApi } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { fechaHora, haceCuanto } from '../../utils/formato';
 
-// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const TAREAS = {
+  alertas: { nombre: 'Estados y alertas de vencimiento', detalle: 'Marca VENCIDA / POR VENCER y avisa a 90, 30, 15, 7, 3 y 1 día.' },
+  resumen_semanal: { nombre: 'Resumen semanal', detalle: 'Lunes: lo que vence en la semana, por correo.' },
+  informe_mensual: { nombre: 'Informe mensual', detalle: 'Día 1: informe ejecutivo en PDF por correo a dirección.' },
+  siexud: { nombre: 'Sincronización SIEXUD', detalle: 'Trae los proyectos actualizados de la API OFEX.' },
+  secop: { nombre: 'Cruce con SECOP II', detalle: 'Descarga contratos de la UD en datos.gov.co y busca diferencias.' },
+};
 
-function tipoAlerta(dias) {
-  if (dias <= 7)  return "Crítica";
-  if (dias <= 15) return "Urgente";
-  return "Próxima";
-}
+const TIPOS = {
+  VENCIMIENTO: { label: 'Por vencer', clase: 'bg-amber-50 text-amber-700' },
+  VENCIDA: { label: 'Vencida', clase: 'bg-red-50 text-red-700' },
+  CARTERA: { label: 'Cartera', clase: 'bg-blue-50 text-blue-700' },
+  COBERTURA: { label: 'Cobertura', clase: 'bg-purple-50 text-purple-700' },
+  DOCUMENTO: { label: 'Documento', clase: 'bg-green-50 text-green-700' },
+};
 
-// Distribución por nivel de urgencia para el pie chart
-function calcularDistribucion(polizas) {
-  let criticas = 0, urgentes = 0, proximas = 0;
-  for (const p of polizas) {
-    const d = p.dias_para_vencer ?? 0;
-    if (d <= 7) criticas++;
-    else if (d <= 15) urgentes++;
-    else proximas++;
-  }
-  return [
-    { name: "Críticas (≤ 7 días)",   value: criticas, color: "#dc2626" },
-    { name: "Urgentes (8-15 días)",   value: urgentes, color: "#d97706" },
-    { name: "Próximas (16-30 días)",  value: proximas, color: "#2563eb" },
-  ].filter((d) => d.value > 0);
-}
+const ESTADOS = {
+  ENVIADA: { icono: CheckCircle2, clase: 'text-green-700' },
+  PENDIENTE: { icono: Clock, clase: 'text-gray-500' },
+  FALLIDA: { icono: XCircle, clase: 'text-red-600' },
+  IGNORADA: { icono: EyeOff, clase: 'text-gray-500' },
+};
 
-// Agrupa vencimientos de la semana en curso por día
-function calcularVencimientosPorDia(polizas) {
-  const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-  const hoy = new Date();
-  const lunes = new Date(hoy);
-  lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
-  lunes.setHours(0, 0, 0, 0);
+function PanelScheduler({ esAdmin, onEjecutado }) {
+  const [estado, setEstado] = useState(null);
+  const [corriendo, setCorriendo] = useState(null);
 
-  const slots = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(lunes);
-    d.setDate(lunes.getDate() + i);
-    return { dia: DIAS[d.getDay()], alertas: 0, criticas: 0, _fecha: d };
-  });
+  const cargar = useCallback(() => {
+    schedulerApi.estado().then(({ data }) => setEstado(data)).catch(() => setEstado({ activo: false, tareas: [] }));
+  }, []);
+  useEffect(cargar, [cargar]);
 
-  for (const p of polizas) {
-    if (!p.vigencia_hasta) continue;
-    const vence = new Date(p.vigencia_hasta + "T00:00:00");
-    for (const slot of slots) {
-      if (
-        vence.getFullYear() === slot._fecha.getFullYear() &&
-        vence.getMonth()    === slot._fecha.getMonth() &&
-        vence.getDate()     === slot._fecha.getDate()
-      ) {
-        slot.alertas++;
-        if ((p.dias_para_vencer ?? 0) <= 7) slot.criticas++;
-      }
+  const ejecutar = async (tarea) => {
+    setCorriendo(tarea);
+    try {
+      const { data } = await schedulerApi.ejecutar(tarea);
+      const r = data.resultado?.resultado ?? {};
+      if (data.resultado?.ok === false) toast.error(`La tarea falló: ${data.resultado.error ?? 'ver logs'}`);
+      else if (tarea === 'alertas') {
+        toast.success(`Listo: ${r.alertas_creadas ?? 0} alertas nuevas, ${r.vencidas ?? 0} vencidas, ${r.por_vencer ?? 0} por vencer.`);
+      } else toast.success('Tarea ejecutada.');
+      cargar();
+      onEjecutado?.();
+    } catch (e) {
+      toast.error(e.mensajeUsuario);
+    } finally {
+      setCorriendo(null);
     }
-  }
-  return slots;
-}
+  };
 
-// ─── TOOLTIPS ────────────────────────────────────────────────────────────────
+  if (!estado) return <div className="ud-card"><Cargando alto="h-32" /></div>;
 
-function TooltipBarra({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-gray-100 rounded-xl shadow-lg px-4 py-3 text-sm">
-      <p className="font-semibold text-gray-700 mb-1">{label}</p>
-      {payload.map((p) => (
-        <p key={p.dataKey} className="flex items-center gap-2" style={{ color: p.fill }}>
-          <span className="w-2 h-2 rounded-full inline-block" style={{ background: p.fill }} />
-          {p.name}: <span className="font-bold">{p.value}</span>
-        </p>
-      ))}
-    </div>
-  );
-}
-
-function TooltipTorta({ active, payload, distribucion }) {
-  if (!active || !payload?.length) return null;
-  const { name, value, payload: { color } } = payload[0];
-  const total = distribucion.reduce((s, d) => s + d.value, 0);
-  return (
-    <div className="bg-white border border-gray-100 rounded-xl shadow-lg px-4 py-3 text-sm">
-      <div className="flex items-center gap-2 mb-1">
-        <span className="w-3 h-3 rounded-full" style={{ background: color }} />
-        <span className="font-semibold text-gray-700">{name}</span>
+    <div className="ud-card p-5">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h2 className="font-bold text-gray-800">Programador de tareas</h2>
+          <p className="text-xs text-gray-500">Zona horaria {estado.zona_horaria ?? 'America/Bogota'}</p>
+        </div>
+        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
+          estado.activo ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+          <span className={`w-2 h-2 rounded-full ${estado.activo ? 'bg-green-500 motion-safe:animate-pulse-dot' : 'bg-red-500'}`} />
+          {estado.activo ? 'Activo' : 'Detenido'}
+        </span>
       </div>
-      <p className="text-gray-500">{value} pólizas — <span className="font-bold text-gray-800">{Math.round((value / total) * 100)}%</span></p>
-    </div>
-  );
-}
-
-// ─── SUBCOMPONENTES ───────────────────────────────────────────────────────────
-
-function KpiCard({ icon: Icon, label, value, sublabel, colorClass, borderClass }) {
-  return (
-    <div className={`bg-white rounded-2xl border ${borderClass} p-5 shadow-sm flex items-start gap-4`}>
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${colorClass}`}>
-        <Icon size={20} className="text-white" />
-      </div>
-      <div>
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
-        <p className="text-3xl font-bold text-gray-900 mt-0.5 leading-none">{value}</p>
-        {sublabel && <p className="text-xs text-gray-400 mt-1">{sublabel}</p>}
+      <div className="space-y-3">
+        {(estado.tareas ?? []).map((t) => {
+          const info = TAREAS[t.id] ?? { nombre: t.id };
+          const ultima = t.ultima_ejecucion;
+          return (
+            <div key={t.id} className="flex items-start gap-3 p-3 rounded-lg bg-gray-50">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-gray-800">{info.nombre}</p>
+                <p className="text-xs text-gray-500">{info.detalle}</p>
+                <p className="text-[11px] text-gray-500 mt-1">
+                  Próxima: {fechaHora(t.proxima_ejecucion)}
+                  {ultima && (
+                    <><br />Última: {haceCuanto(ultima.inicio)}, {ultima.ok ? 'correcta' : 'falló'}</>
+                  )}
+                </p>
+              </div>
+              {esAdmin && (
+                <BotonCarga
+                  className="btn-secondary !px-3 !py-1.5 text-xs"
+                  cargando={corriendo === t.id}
+                  disabled={!!corriendo}
+                  onClick={() => ejecutar(t.id)}
+                >
+                  {corriendo !== t.id && <Play size={13} />} Ejecutar
+                </BotonCarga>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
-
-function KpiSkeleton() {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm animate-pulse flex items-start gap-4">
-      <div className="w-11 h-11 rounded-xl bg-gray-100 flex-shrink-0" />
-      <div className="flex-1">
-        <div className="h-2.5 bg-gray-100 rounded w-2/3 mb-2" />
-        <div className="h-8 bg-gray-200 rounded w-1/2 mb-1" />
-        <div className="h-2 bg-gray-100 rounded w-1/2" />
-      </div>
-    </div>
-  );
-}
-
-function BadgeTipoAlerta({ tipo }) {
-  const cfg = {
-    Crítica: "bg-red-50 text-red-700 border border-red-200",
-    Urgente: "bg-amber-50 text-amber-700 border border-amber-200",
-    Próxima: "bg-blue-50 text-blue-700 border border-blue-200",
-  }[tipo] ?? "bg-gray-100 text-gray-600";
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${cfg}`}>
-      {tipo}
-    </span>
-  );
-}
-
-function SkeletonFila() {
-  return (
-    <tr className="animate-pulse">
-      <td className="px-5 py-3.5"><div className="h-3 bg-gray-100 rounded w-20" /></td>
-      <td className="px-5 py-3.5"><div className="h-3 bg-gray-100 rounded w-28" /></td>
-      <td className="px-5 py-3.5"><div className="h-3 bg-gray-100 rounded w-24" /></td>
-      <td className="px-5 py-3.5"><div className="h-3 bg-gray-100 rounded w-16" /></td>
-      <td className="px-5 py-3.5"><div className="h-5 bg-gray-100 rounded-full w-16" /></td>
-      <td className="px-5 py-3.5"><div className="h-3 bg-gray-100 rounded w-28" /></td>
-    </tr>
-  );
-}
-
-// ─── PÁGINA PRINCIPAL ─────────────────────────────────────────────────────────
 
 export default function AlertasPage() {
-  const [polizas, setPolizas] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState(null);
+  const { esAdmin } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState(null);
+  const [filtros, setFiltros] = useState({ canal: '', tipo: '', estado: '', leida: '' });
+  const [pagina, setPagina] = useState(1);
 
-  useEffect(() => {
-    polizasApi.listar({ solo_por_vencer_dias: 30, por_pagina: 100 })
-      .then(({ data }) => setPolizas(data.items ?? []))
-      .catch((err) => setError(err.mensajeUsuario ?? "Error al cargar datos."))
-      .finally(() => setLoading(false));
-  }, []);
+  const cargar = useCallback(() => {
+    setError(null);
+    const params = { pagina, por_pagina: 25 };
+    Object.entries(filtros).forEach(([k, v]) => { if (v !== '') params[k] = v; });
+    alertasApi.listar(params).then(({ data }) => setDatos(data)).catch((e) => setError(e.mensajeUsuario));
+    alertasApi.stats().then(({ data }) => setStats(data)).catch(() => {});
+  }, [filtros, pagina]);
 
-  const polizasOrdenadas = useMemo(() =>
-    [...polizas]
-      .filter((p) => (p.dias_para_vencer ?? 0) >= 0)
-      .sort((a, b) => (a.dias_para_vencer ?? 0) - (b.dias_para_vencer ?? 0)),
-    [polizas]
-  );
+  useEffect(cargar, [cargar]);
 
-  const distribucion   = useMemo(() => calcularDistribucion(polizasOrdenadas), [polizasOrdenadas]);
-  const alertasPorDia  = useMemo(() => calcularVencimientosPorDia(polizasOrdenadas), [polizasOrdenadas]);
+  const cambiarFiltro = (k, v) => {
+    setPagina(1);
+    setFiltros((f) => ({ ...f, [k]: v }));
+  };
 
-  const criticas7 = polizasOrdenadas.filter((p) => (p.dias_para_vencer ?? 0) <= 7).length;
-  const total30   = polizasOrdenadas.length;
+  const accion = async (alerta, cambios) => {
+    try {
+      await alertasApi.actualizar(alerta.id, cambios);
+      cargar();
+    } catch (e) {
+      toast.error(e.mensajeUsuario);
+    }
+  };
+
+  const correosOk = stats?.correos?.ENVIADA ?? 0;
+  const correosMal = stats?.correos?.FALLIDA ?? 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 space-y-6 animate-fade-in">
-
-      {/* ── CABECERA EJECUTIVA ─────────────────────────────────────────────── */}
-      <div
-        className="rounded-2xl px-8 py-7 text-white overflow-hidden relative"
-        style={{ background: "linear-gradient(135deg, #1A1A1A 0%, #2E2E2E 60%, #3d2010 100%)" }}
+    <div className="animate-fade-in">
+      <DashboardHeader
+        breadcrumb="IDEXUD · Motor de alertas"
+        title="Alertas automáticas"
+        subtitle="Cada mañana el sistema revisa todas las pólizas, actualiza su estado y avisa al supervisor, al corredor y a las áreas antes del vencimiento."
+        stats={[
+          { label: 'Sin leer', value: stats?.no_leidas, desc: 'en la campanita' },
+          { label: 'Correos enviados', value: stats ? correosOk : null, desc: correosMal ? `${correosMal} fallidos` : 'sin fallos' },
+          { label: 'Vencimiento', value: stats ? (stats.por_tipo?.VENCIMIENTO ?? 0) : null },
+          { label: 'Vencidas', value: stats ? (stats.por_tipo?.VENCIDA ?? 0) : null },
+          { label: 'Cartera', value: stats ? (stats.por_tipo?.CARTERA ?? 0) : null },
+        ]}
       >
-        <div className="absolute right-0 top-0 w-72 h-72 rounded-full opacity-5"
-          style={{ background: "#CC6628", transform: "translate(30%, -30%)" }} />
-        <div className="absolute right-20 bottom-0 w-40 h-40 rounded-full opacity-5"
-          style={{ background: "#FE9D12", transform: "translateY(50%)" }} />
-        <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#CC6628]">IDEXUD · Módulo de Alertas</span>
-            </div>
-            <h1 className="text-3xl font-bold font-['Lora',serif] leading-tight">Centro de Alertas</h1>
-            <p className="text-sm text-gray-400 mt-1.5 max-w-md">
-              Pólizas con vencimiento en los próximos 30 días que activarán notificaciones automáticas.
-            </p>
+        <button onClick={cargar} className="btn-secondary">
+          <RefreshCw size={14} /> Actualizar
+        </button>
+      </DashboardHeader>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2 ud-card overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 p-4 border-b border-gray-100">
+            <select className="ud-input !w-auto text-sm" value={filtros.canal} onChange={(e) => cambiarFiltro('canal', e.target.value)}>
+              <option value="">Todos los canales</option>
+              <option value="SISTEMA">Notificación interna</option>
+              <option value="EMAIL">Correo</option>
+            </select>
+            <select className="ud-input !w-auto text-sm" value={filtros.tipo} onChange={(e) => cambiarFiltro('tipo', e.target.value)}>
+              <option value="">Todos los tipos</option>
+              {Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+            <select className="ud-input !w-auto text-sm" value={filtros.estado} onChange={(e) => cambiarFiltro('estado', e.target.value)}>
+              <option value="">Todos los estados</option>
+              {Object.keys(ESTADOS).map((k) => <option key={k} value={k}>{k.toLowerCase()}</option>)}
+            </select>
+            <select className="ud-input !w-auto text-sm" value={filtros.leida} onChange={(e) => cambiarFiltro('leida', e.target.value)}>
+              <option value="">Leídas y sin leer</option>
+              <option value="false">Sin leer</option>
+              <option value="true">Leídas</option>
+            </select>
+            <button
+              className="ml-auto min-h-8 px-2 rounded-lg text-xs text-ud-naranja-fuerte font-semibold flex items-center gap-1 hover:underline whitespace-nowrap"
+              onClick={() => alertasApi.marcarLeidas().then(cargar)}
+            >
+              <CheckCheck size={14} aria-hidden="true" /> Marcar todo como leído
+            </button>
           </div>
-          <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-4 py-2.5">
-            <Clock size={14} className="text-[#FE9D12]" />
-            <div>
-              <p className="text-[10px] text-gray-400 uppercase tracking-wide">Datos actualizados</p>
-              <p className="text-sm font-semibold">En tiempo real · BD IDEXUD</p>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Banner: motor de alertas pendiente */}
-      <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-blue-50 border border-blue-200">
-        <Info size={16} className="text-blue-500 mt-0.5 flex-shrink-0" />
-        <p className="text-sm text-blue-700">
-          <span className="font-semibold">Motor de alertas pendiente de conexión.</span>{" "}
-          Se muestran las pólizas que activarán notificaciones automáticas cuando el servicio SMTP / Twilio esté configurado.
-        </p>
-      </div>
-
-      {error && (
-        <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-red-50 border border-red-200">
-          <AlertTriangle size={16} className="text-red-500 mt-0.5 flex-shrink-0" />
-          <p className="text-sm text-red-700"><span className="font-semibold">Error al cargar datos:</span> {error}</p>
-        </div>
-      )}
-
-      {/* ── KPI CARDS ─────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {loading
-          ? Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)
-          : <>
-              <KpiCard icon={Bell}       label="Pendientes de alerta"   value={total30}   sublabel="Próximos 30 días"        colorClass="bg-[#CC6628]"   borderClass="border-orange-100" />
-              <KpiCard icon={ShieldAlert} label="Críticas (≤ 7 días)"  value={criticas7}  sublabel="Requieren acción ya"     colorClass="bg-red-500"    borderClass="border-red-100" />
-              <KpiCard icon={Mail}        label="Correos a enviar"      value={total30}    sublabel="Pendientes de despacho"  colorClass="bg-blue-600"   borderClass="border-blue-100" />
-              <KpiCard icon={TrendingUp}  label="Pólizas monitoreadas"  value={total30}    sublabel="En ventana de 30 días"   colorClass="bg-emerald-600" borderClass="border-emerald-100" />
-            </>
-        }
-      </div>
-
-      {/* ── GRÁFICOS ──────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-        {/* Barras: vencimientos esta semana por día */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Esta semana</p>
-              <h2 className="text-lg font-bold text-gray-900 mt-0.5">Vencimientos por día</h2>
-            </div>
-            <div className="flex items-center gap-4 text-xs text-gray-500">
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm inline-block" style={{ background: "#CC6628" }} />Total</span>
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm inline-block bg-red-500" />Críticos</span>
-            </div>
-          </div>
-          {loading
-            ? <div className="h-[230px] bg-gray-50 rounded-xl animate-pulse" />
-            : <ResponsiveContainer width="100%" height={230}>
-                <BarChart data={alertasPorDia} barGap={4} barCategoryGap="30%">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                  <XAxis dataKey="dia" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#9ca3af", fontWeight: 500 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#9ca3af" }} width={28} allowDecimals={false} />
-                  <Tooltip content={<TooltipBarra />} cursor={{ fill: "#f9fafb" }} />
-                  <Bar dataKey="alertas" name="Total"   fill="#CC6628" radius={[6, 6, 0, 0]} maxBarSize={40} />
-                  <Bar dataKey="criticas" name="Críticos" fill="#dc2626" radius={[6, 6, 0, 0]} maxBarSize={40} />
-                </BarChart>
-              </ResponsiveContainer>
-          }
-        </div>
-
-        {/* Torta: distribución por urgencia */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <div className="mb-6">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Distribución</p>
-            <h2 className="text-lg font-bold text-gray-900 mt-0.5">Por nivel de urgencia</h2>
-          </div>
-          {loading
-            ? <div className="h-[170px] bg-gray-50 rounded-xl animate-pulse mb-4" />
-            : <>
-                <ResponsiveContainer width="100%" height={170}>
-                  <PieChart>
-                    <Pie data={distribucion} cx="50%" cy="50%" innerRadius={52} outerRadius={80} paddingAngle={3} dataKey="value" strokeWidth={0}>
-                      {distribucion.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
-                    </Pie>
-                    <Tooltip content={<TooltipTorta distribucion={distribucion} />} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="mt-4 space-y-2">
-                  {distribucion.map((d) => {
-                    const total = distribucion.reduce((s, x) => s + x.value, 0);
-                    return (
-                      <div key={d.name} className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: d.color }} />
-                          <span className="text-gray-600 truncate max-w-[130px]">{d.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          <span className="font-bold text-gray-800">{d.value}</span>
-                          <span className="text-gray-400 w-8 text-right">{Math.round((d.value / total) * 100)}%</span>
-                        </div>
+          {error && <ErrorCaja mensaje={error} onReintentar={cargar} />}
+          {!error && !datos && <Cargando />}
+          {datos && datos.items.length === 0 && (
+            <Vacio
+              icono={Bell}
+              titulo="No hay alertas con estos filtros"
+              texto="Las alertas se generan todos los días a las 6:00 a. m. Un administrador puede ejecutar la tarea ahora desde el panel de la derecha."
+            />
+          )}
+          {datos && datos.items.length > 0 && (
+            <ul className="divide-y divide-gray-50">
+              {datos.items.map((a) => {
+                const tipo = TIPOS[a.tipo] ?? { label: a.tipo, clase: 'bg-gray-100 text-gray-600' };
+                const est = ESTADOS[a.estado] ?? ESTADOS.PENDIENTE;
+                const IconoEstado = est.icono;
+                return (
+                  <li key={a.id} className={`flex gap-3 px-4 py-3 ${a.leida ? '' : 'bg-ud-naranja-50/40'}`}>
+                    <span className="mt-0.5 text-gray-500">
+                      {a.canal === 'EMAIL' ? <Mail size={16} /> : <Bell size={16} />}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${tipo.clase}`}>{tipo.label}</span>
+                        <Link to={`/polizas/${a.poliza_id}`} className="text-sm font-semibold text-gray-800 hover:text-ud-naranja-dark truncate">
+                          {a.asunto}
+                        </Link>
                       </div>
-                    );
-                  })}
-                </div>
-              </>
-          }
-        </div>
-      </div>
-
-      {/* ── TABLA: PÓLIZAS PENDIENTES DE NOTIFICACIÓN ──────────────────────── */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-gray-900">Pólizas pendientes de notificación</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Recibirán alertas automáticas cuando el motor de mensajería esté configurado</p>
-          </div>
-          {!loading && (
-            <span className="text-xs font-semibold text-[#CC6628] bg-orange-50 border border-orange-100 px-3 py-1 rounded-full">
-              {polizasOrdenadas.length} pendientes
-            </span>
+                      <p className="text-xs text-gray-500 mt-0.5 truncate">
+                        {a.canal === 'EMAIL' ? `Para: ${a.destinatario}` : a.contratista}
+                        {', '}{fechaHora(a.created_at)}
+                      </p>
+                      {a.mensaje_error && (
+                        <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+                          <AlertTriangle size={12} /> {a.mensaje_error}
+                        </p>
+                      )}
+                    </div>
+                    <span className={`flex items-center gap-1 text-xs flex-shrink-0 self-start mt-2 ${est.clase}`} title={a.estado}>
+                      <IconoEstado size={14} />
+                    </span>
+                    {a.canal === 'SISTEMA' && a.estado !== 'IGNORADA' && (
+                      <div className="flex items-center gap-1 flex-shrink-0 self-start">
+                        {!a.leida && (
+                          <button className="min-h-8 rounded-lg text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100 px-2 transition-colors" onClick={() => accion(a, { leida: true })}>
+                            Leída
+                          </button>
+                        )}
+                        <button className="min-h-8 rounded-lg text-xs text-gray-600 hover:text-red-700 hover:bg-red-50 px-2 transition-colors" onClick={() => accion(a, { ignorar: true })}>
+                          Ignorar
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {datos && datos.total > datos.por_pagina && (
+            <div className="p-3 border-t border-gray-100">
+              <Pagination
+                pagina={pagina}
+                paginas={Math.ceil(datos.total / datos.por_pagina)}
+                total={datos.total}
+                porPagina={datos.por_pagina}
+                onChange={setPagina}
+                unidad="alertas"
+              />
+            </div>
           )}
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-gray-50/70 border-b border-gray-100">
-                {["Vencimiento", "N.° Póliza", "Contratista", "Días restantes", "Nivel", "Estado póliza"].map((col) => (
-                  <th key={col} className="text-left px-5 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">{col}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => <SkeletonFila key={i} />)
-              ) : polizasOrdenadas.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-14 text-center">
-                    <div className="text-3xl mb-3">✅</div>
-                    <p className="text-sm font-semibold text-gray-600">No hay pólizas pendientes de alerta</p>
-                    <p className="text-xs text-gray-400 mt-1">Todas las pólizas tienen vigencia superior a 30 días.</p>
-                  </td>
-                </tr>
-              ) : (
-                polizasOrdenadas.map((p) => {
-                  const dias = p.dias_para_vencer ?? 0;
-                  return (
-                    <tr key={p.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="px-5 py-3.5 text-xs text-gray-400 whitespace-nowrap">
-                        {p.vigencia_hasta_fmt ?? p.vigencia_hasta}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-xs font-semibold text-gray-800">
-                        {p.numero_poliza}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-gray-600">
-                        {p.contratista?.nombre_razon_social ?? "—"}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2">
-                          <div className="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                            <div className="h-full rounded-full" style={{
-                              width: `${Math.min(100, Math.max(4, (dias / 30) * 100))}%`,
-                              background: dias <= 7 ? "#dc2626" : dias <= 15 ? "#d97706" : "#2563eb",
-                            }} />
-                          </div>
-                          <span className={`text-xs font-bold ${dias <= 7 ? "text-red-600" : dias <= 15 ? "text-amber-600" : "text-blue-600"}`}>
-                            {dias}d
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <BadgeTipoAlerta tipo={tipoAlerta(dias)} />
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-gray-500">
-                        {p.etiqueta_estado ?? p.estado}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="px-5 py-3 border-t border-gray-50 flex items-center justify-between">
-          <p className="text-xs text-gray-400">Datos en tiempo real · Base de datos IDEXUD</p>
-          <p className="text-xs text-gray-300">IDEXUD · Universidad Distrital</p>
+
+        <div className="space-y-6">
+          <PanelScheduler esAdmin={esAdmin} onEjecutado={cargar} />
+          <div className="ud-card p-5 text-xs text-gray-500 space-y-2">
+            <p className="font-bold text-gray-700 text-sm">¿A quién se avisa?</p>
+            <p>• Supervisor del proyecto SIEXUD (correo principal del contrato).</p>
+            <p>• Corredor de la póliza, para que tramite la renovación o el anexo.</p>
+            <p>• Listas por área definidas en <Link to="/configuracion" className="text-ud-naranja-fuerte hover:underline">Configuración</Link>.</p>
+            <p>Cada aviso se envía una sola vez por póliza, umbral y canal: no hay correos repetidos.</p>
+          </div>
         </div>
       </div>
-
     </div>
   );
 }

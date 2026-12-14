@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from app.models.checklist import ChecklistExpedicion
     from app.models.alerta import AlertaVencimiento
     from app.models.anexo import Anexo
+    from app.models.documento import Documento
+    from app.models.proyecto_siexud import ProyectoSiexud
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +193,13 @@ class Poliza(Base):
         comment="Corredor de seguros que intermedió esta póliza"
     )
 
+    proyecto_siexud_id: Mapped[int | None] = mapped_column(
+        ForeignKey("proyectos_siexud.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="Proyecto SIEXUD (contrato) que garantiza esta póliza"
+    )
+
     # Póliza que reemplaza a esta (para renovaciones)
     poliza_anterior_id: Mapped[int | None] = mapped_column(
         ForeignKey("polizas.id", ondelete="SET NULL"),
@@ -307,6 +316,14 @@ class Poliza(Base):
     anexos: Mapped[List["Anexo"]] = relationship(
         "Anexo", back_populates="poliza", cascade="all, delete-orphan",
         order_by="Anexo.created_at.desc()",
+    )
+    proyecto_siexud: Mapped["ProyectoSiexud | None"] = relationship(
+        "ProyectoSiexud", foreign_keys=[proyecto_siexud_id], lazy="raise_on_sql",
+    )
+    documentos: Mapped[List["Documento"]] = relationship(
+        "Documento", back_populates="poliza", cascade="all, delete-orphan",
+        order_by="Documento.created_at.desc()", lazy="raise_on_sql",
+        passive_deletes=True,  # el ON DELETE CASCADE de la BD borra las filas
     )
 
     # ------------------------------------------------------------------
