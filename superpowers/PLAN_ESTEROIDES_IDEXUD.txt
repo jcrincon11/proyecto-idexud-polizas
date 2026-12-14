@@ -1616,3 +1616,13 @@
     (17 CI, 18 usabilidad, 19 pruebas, 20 asistente).
   - No se pudo comparar con la plantilla "Tabla de Contenido - Desarrollo de
     Software (General).docx" del aula: el usuario no la pudo descargar.
+  - Tercera pasada (53 páginas), Guía Resumida APA 7 de la UMB: Times New
+    Roman 12 a doble espacio sin espacio extra entre párrafos, sangría de
+    1,27 cm (Resumen y Abstract al ras), número de página arriba a la
+    derecha y sin encabezado de texto (nota UMB), títulos con mayúscula
+    inicial (nivel 3 en cursiva), tablas con 3 líneas horizontales y fila de
+    títulos repetida, "Tabla N"/"Figura N" en negrita y título en cursiva,
+    "Fuente: Elaboración propia." en las 33 tablas y figuras, sin siglas en
+    el Resumen. Guion de demostración fuera de los anexos (pedido del
+    usuario). Anexo F: declaración de uso de IA (sección 14 de la guía), con
+    la referencia de Anthropic (2026).
