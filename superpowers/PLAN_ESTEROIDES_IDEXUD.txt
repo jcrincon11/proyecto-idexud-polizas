@@ -1588,3 +1588,31 @@
     tapado). Comparación visual en idexud-frontend/.hallmark/compare.html
     (carpeta ignorada por git: tiene capturas con datos reales).
     ESLint 0 avisos, build correcto.
+
+
+===============================================================================
+ 16. INFORME FINAL DE PRÁCTICA (ACTIVIDAD 5) (2026-12-13)
+===============================================================================
+  - entregables/Informe_Final_Practica_Jean_Carlo_Rincon.docx (42 páginas),
+    hecho a partir del documento técnico del 10 de diciembre, que no se tocó.
+  - Portada y encabezado: "Informe Final"; fecha "diciembre de 2026".
+  - Cifras al día: 118 pruebas (tabla 17 con test_aseguradoras.py), 32
+    defectos (fila E-32 en la tabla 16), 335 de 2.097 proyectos con texto
+    perdido; sprint 6 en el plan de trabajo.
+  - Secciones nuevas: 9.6 integración continua (tabla 19), 9.7 usabilidad y
+    accesibilidad (tabla 20), 11 despliegue e implementación (tabla 21,
+    transferencia, pendientes), 12 resultados y aporte (tabla 22 de
+    objetivos, aporte al sector, reflexión).
+  - Referencias APA ordenadas, con sangría francesa y cursivas; nuevas:
+    Humble y Farley (2010), Ley 1581 de 2012, W3C (2023).
+  - Índice y listas de tablas y figuras regenerados con Word.
+  - Tutor (Ing. Andrés Pineda) y fecha (diciembre de 2026) confirmados por
+    el usuario.
+  - Segunda pasada (48 páginas): Resumen y Abstract con palabras clave;
+    9.6 herramientas de apoyo (simulador de prórroga X-06, búsqueda Ctrl+K
+    N-12); X-09 descartado en "Cambios frente a la propuesta";
+    Recomendaciones para la organización; Glosario (19 términos); Anexos
+    (tabla 23). Tablas renumeradas para seguir el orden del documento
+    (17 CI, 18 usabilidad, 19 pruebas, 20 asistente).
+  - No se pudo comparar con la plantilla "Tabla de Contenido - Desarrollo de
+    Software (General).docx" del aula: el usuario no la pudo descargar.
